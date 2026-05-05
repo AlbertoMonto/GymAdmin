@@ -4,12 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.example.gymadmin.presentation.home.HomeScreen
 import com.example.gymadmin.presentation.initial.InitialScreen
 import com.example.gymadmin.presentation.login.LoginScreen
+import com.example.gymadmin.presentation.main.MainScreen
 import com.example.gymadmin.presentation.signup.SignUpScreen
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 
 @Composable
 fun NavigationWrapper(
@@ -29,8 +28,15 @@ fun NavigationWrapper(
         composable("signUp"){
             SignUpScreen(auth)
         }
-        composable("home"){
-            HomeScreen()
+        composable("home") {
+            MainScreen(
+                onSignOut = {
+                    navHostController.navigate("initial") {
+                        popUpTo(0) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
         }
     }
 }
