@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -26,6 +31,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,12 +53,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.gymadmin.model.EjercicioEnRutina
+import com.example.gymadmin.model.EjercicioResultado
 import com.example.gymadmin.ui.theme.Black
 import com.example.gymadmin.ui.theme.Gray
 import com.example.gymadmin.ui.theme.logo
@@ -61,6 +74,11 @@ private val DIAS = listOf(
     "Viernes", "Sábado", "Domingo", "Sin día fijo"
 )
 
+private val MUSCULOS_FILTRO = listOf(
+    "Todos", "Pecho", "Espalda", "Bíceps", "Tríceps",
+    "Hombros", "Piernas", "Glúteos", "Core"
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
@@ -68,15 +86,16 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
     val diaSeleccionado by vm.diaSeleccionado.collectAsState()
     val ejerciciosEnRutina by vm.ejerciciosEnRutina.collectAsState()
     val queryBusqueda by vm.queryBusqueda.collectAsState()
+    val muscloFiltro by vm.muscloFiltro.collectAsState()
     val resultadosBusqueda by vm.resultadosBusqueda.collectAsState()
+    val isLoadingEjercicios by vm.isLoadingEjercicios.collectAsState()
+    val ejerciciosCargados by vm.ejerciciosCargados.collectAsState()
     val isLoading by vm.isLoading.collectAsState()
     val guardadoExitoso by vm.guardadoExitoso.collectAsState()
     val error by vm.error.collectAsState()
 
     var diaDropdownExpanded by remember { mutableStateOf(false) }
-    var showSeriesDialog by remember { mutableStateOf(false) }
-    var ejercicioSeleccionado by remember { mutableStateOf<Pair<String, String>?>(null) }
-
+    var ejercicioSeleccionado by remember { mutableStateOf<EjercicioResultado?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(guardadoExitoso) {
@@ -86,6 +105,8 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
         }
     }
 
+    val showResultados = queryBusqueda.length >= 2 || muscloFiltro != "Todos"
+
     Box(modifier = Modifier.fillMaxSize().background(Black)) {
         Column(
             modifier = Modifier
@@ -94,14 +115,9 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = "Crear Rutina",
-                color = Color.White,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Text("Crear Rutina", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
 
-            // Nombre de la rutina
+            // Nombre
             OutlinedTextField(
                 value = nombreRutina,
                 onValueChange = vm::onNombreChange,
@@ -128,9 +144,7 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                             tint = if (diaDropdownExpanded) logo else Color.Gray
                         )
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor(),
+                    modifier = Modifier.fillMaxWidth().menuAnchor(),
                     colors = gymTextFieldColors()
                 )
                 ExposedDropdownMenu(
@@ -152,77 +166,102 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
 
             HorizontalDivider(color = Color(0xFF2E2E2E))
 
-            // Buscar ejercicio
-            Text(
-                text = "Añadir ejercicio",
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
+            // Sección buscar ejercicio
+            Text("Añadir ejercicio", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+
+            // Campo de búsqueda (tiempo real, sin botón)
+            OutlinedTextField(
+                value = queryBusqueda,
+                onValueChange = vm::onQueryChange,
+                label = { Text("Buscar ejercicio") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                colors = gymTextFieldColors()
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = queryBusqueda,
-                    onValueChange = vm::onQueryChange,
-                    label = { Text("Buscar ejercicio") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                    colors = gymTextFieldColors()
-                )
-                Button(
-                    onClick = { vm.buscarEjercicios() },
-                    colors = ButtonDefaults.buttonColors(containerColor = logo),
-                    shape = RoundedCornerShape(10.dp),
-                    enabled = !isLoading
-                ) {
-                    Text("Buscar", color = Color.White, fontWeight = FontWeight.SemiBold)
-                }
-            }
-
-            // Resultados de búsqueda
-            if (isLoading) {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = logo, modifier = Modifier.size(32.dp))
-                }
-            } else if (resultadosBusqueda.isNotEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Gray),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
-                ) {
-                    resultadosBusqueda.forEachIndexed { index, (id, nombre) ->
-                        EjercicioResultadoItem(
-                            nombre = nombre,
-                            onClick = {
-                                ejercicioSeleccionado = id to nombre
-                                showSeriesDialog = true
-                            }
-                        )
-                        if (index < resultadosBusqueda.lastIndex) {
-                            HorizontalDivider(color = Color(0xFF555555), modifier = Modifier.padding(horizontal = 12.dp))
-                        }
-                    }
-                }
-            } else if (queryBusqueda.isNotBlank() && resultadosBusqueda.isEmpty() && !isLoading) {
+            // Diagnóstico: cuántos ejercicios se cargaron de Firestore
+            if (!isLoadingEjercicios) {
                 Text(
-                    text = "No se encontraron ejercicios",
-                    color = Color.Gray,
-                    fontSize = 14.sp,
+                    text = if (ejerciciosCargados > 0)
+                        "$ejerciciosCargados ejercicios disponibles"
+                    else
+                        "⚠ 0 ejercicios cargados — verifica la colección en Firestore",
+                    color = if (ejerciciosCargados > 0) Color(0xFF555555) else Color(0xFFFF9800),
+                    fontSize = 11.sp,
                     modifier = Modifier.padding(start = 4.dp)
                 )
             }
 
-            // Ejercicios añadidos a la rutina
+            // Chips de filtro por músculo
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp)
+            ) {
+                items(MUSCULOS_FILTRO) { musculo ->
+                    val selected = muscloFiltro == musculo
+                    FilterChip(
+                        selected = selected,
+                        onClick = { vm.onMuscloFiltroChange(musculo) },
+                        label = { Text(musculo, fontSize = 12.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = Color(0xFF2E2E2E),
+                            labelColor = Color.Gray,
+                            selectedContainerColor = logo,
+                            selectedLabelColor = Color.White
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selected,
+                            borderColor = Color(0xFF444444),
+                            selectedBorderColor = logo
+                        )
+                    )
+                }
+            }
+
+            // Resultados de búsqueda
+            when {
+                isLoadingEjercicios -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    CircularProgressIndicator(color = logo, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("Cargando ejercicios...", color = Color.Gray, fontSize = 13.sp)
+                }
+
+                showResultados && resultadosBusqueda.isNotEmpty() -> Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Gray)
+                ) {
+                    resultadosBusqueda.forEachIndexed { index, ejercicio ->
+                        EjercicioResultadoItem(
+                            ejercicio = ejercicio,
+                            onClick = { ejercicioSeleccionado = ejercicio }
+                        )
+                        if (index < resultadosBusqueda.lastIndex) {
+                            HorizontalDivider(
+                                color = Color(0xFF555555),
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            )
+                        }
+                    }
+                }
+
+                showResultados && resultadosBusqueda.isEmpty() && !isLoadingEjercicios -> Text(
+                    "No se encontraron ejercicios",
+                    color = Color.Gray,
+                    fontSize = 14.sp
+                )
+            }
+
+            // Lista de ejercicios añadidos
             if (ejerciciosEnRutina.isNotEmpty()) {
                 HorizontalDivider(color = Color(0xFF2E2E2E))
                 Text(
-                    text = "Ejercicios en la rutina (${ejerciciosEnRutina.size})",
+                    "Ejercicios en la rutina (${ejerciciosEnRutina.size})",
                     color = Color.White,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold
@@ -242,9 +281,7 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
             // Botón guardar
             Button(
                 onClick = { vm.guardarRutina() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(54.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = logo),
                 shape = RoundedCornerShape(12.dp),
                 enabled = !isLoading
@@ -252,12 +289,7 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 if (isLoading) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
                 } else {
-                    Text(
-                        "Guardar Rutina",
-                        color = Color.White,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text("Guardar Rutina", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -266,30 +298,19 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
 
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(16.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
         )
     }
 
-    // Diálogo: introducir series y repeticiones
-    if (showSeriesDialog && ejercicioSeleccionado != null) {
+    // Diálogo series y repeticiones
+    if (ejercicioSeleccionado != null) {
         SeriesRepeticionesDialog(
-            ejercicioNombre = ejercicioSeleccionado!!.second,
+            ejercicio = ejercicioSeleccionado!!,
             onConfirm = { series, repeticiones ->
-                vm.agregarEjercicio(
-                    ejercicioId = ejercicioSeleccionado!!.first,
-                    nombre = ejercicioSeleccionado!!.second,
-                    series = series,
-                    repeticiones = repeticiones
-                )
-                showSeriesDialog = false
+                vm.agregarEjercicio(ejercicioSeleccionado!!, series, repeticiones)
                 ejercicioSeleccionado = null
             },
-            onDismiss = {
-                showSeriesDialog = false
-                ejercicioSeleccionado = null
-            }
+            onDismiss = { ejercicioSeleccionado = null }
         )
     }
 
@@ -311,26 +332,31 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
 }
 
 @Composable
-private fun EjercicioResultadoItem(nombre: String, onClick: () -> Unit) {
+private fun EjercicioResultadoItem(ejercicio: EjercicioResultado, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = nombre,
-            color = Color.White,
-            fontSize = 15.sp,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = "+ Añadir",
-            color = logo,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold
-        )
+        EjercicioImagen(url = ejercicio.imagenUrl, size = 60.dp)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = ejercicio.nombre,
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            if (ejercicio.musculo.isNotBlank()) {
+                Text(ejercicio.musculo, color = Color.Gray, fontSize = 12.sp)
+            }
+            if (ejercicio.equipamiento.isNotBlank()) {
+                Text(ejercicio.equipamiento, color = Color(0xFF777777), fontSize = 11.sp)
+            }
+        }
+        Text("+ Añadir", color = logo, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -341,28 +367,57 @@ private fun EjercicioEnRutinaItem(ejercicio: EjercicioEnRutina, onDelete: () -> 
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .background(Gray)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        EjercicioImagen(url = ejercicio.imagenUrl, size = 48.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = ejercicio.nombre,
                 color = Color.White,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Medium
             )
             Text(
                 text = "${ejercicio.series} series × ${ejercicio.repeticiones} reps",
                 color = Color.Gray,
-                fontSize = 13.sp
+                fontSize = 12.sp
             )
         }
         IconButton(onClick = onDelete) {
+            Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = Color(0xFFFF4444))
+        }
+    }
+}
+
+@Composable
+private fun EjercicioImagen(url: String, size: Dp) {
+    var error by remember(url) { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF2A2A2A)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!error && url.isNotBlank()) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(url)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onError = { error = true },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
             Icon(
-                imageVector = Icons.Default.Delete,
-                contentDescription = "Eliminar ejercicio",
-                tint = Color(0xFFFF4444)
+                Icons.Default.FitnessCenter,
+                contentDescription = null,
+                tint = Color(0xFF555555),
+                modifier = Modifier.size(size * 0.45f)
             )
         }
     }
@@ -370,7 +425,7 @@ private fun EjercicioEnRutinaItem(ejercicio: EjercicioEnRutina, onDelete: () -> 
 
 @Composable
 private fun SeriesRepeticionesDialog(
-    ejercicioNombre: String,
+    ejercicio: EjercicioResultado,
     onConfirm: (series: Int, repeticiones: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -384,12 +439,23 @@ private fun SeriesRepeticionesDialog(
         containerColor = Gray,
         shape = RoundedCornerShape(16.dp),
         title = {
-            Text(
-                text = ejercicioNombre,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                EjercicioImagen(url = ejercicio.imagenUrl, size = 44.dp)
+                Column {
+                    Text(
+                        ejercicio.nombre,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                    if (ejercicio.musculo.isNotBlank()) {
+                        Text(ejercicio.musculo, color = Color.Gray, fontSize = 12.sp)
+                    }
+                }
+            }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -429,9 +495,7 @@ private fun SeriesRepeticionesDialog(
                     val reps = repeticionesText.toIntOrNull()
                     seriesError = series == null || series <= 0
                     repeticionesError = reps == null || reps <= 0
-                    if (!seriesError && !repeticionesError) {
-                        onConfirm(series!!, reps!!)
-                    }
+                    if (!seriesError && !repeticionesError) onConfirm(series!!, reps!!)
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = logo),
                 shape = RoundedCornerShape(8.dp)

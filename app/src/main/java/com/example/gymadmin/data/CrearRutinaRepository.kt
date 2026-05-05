@@ -1,6 +1,7 @@
 package com.example.gymadmin.data
 
 import com.example.gymadmin.model.EjercicioEnRutina
+import com.example.gymadmin.model.EjercicioResultado
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ktx.firestore
@@ -10,19 +11,23 @@ import kotlinx.coroutines.tasks.await
 class CrearRutinaRepository {
     private val db: FirebaseFirestore = Firebase.firestore
 
-    suspend fun buscarEjercicios(query: String): List<Pair<String, String>> {
-        return try {
-            db.collection("ejercicios")
-                .get()
-                .await()
-                .documents
-                .filter { doc ->
-                    (doc.getString("nombre") ?: "").contains(query, ignoreCase = true)
-                }
-                .map { doc -> doc.id to (doc.getString("nombre") ?: "") }
-        } catch (e: Exception) {
-            emptyList()
-        }
+    // Propaga excepciones para que el ViewModel pueda mostrar el error real
+    suspend fun obtenerTodosLosEjercicios(): List<EjercicioResultado> {
+        return db.collection("ejercicios")
+            .get()
+            .await()
+            .documents
+            .map { doc ->
+                EjercicioResultado(
+                    id = doc.id,
+                    nombre = doc.getString("nombre") ?: "",
+                    musculo = doc.getString("musculoPrincipal") ?: "",
+                    equipamiento = doc.getString("equipamiento") ?: "",
+                    parteCuerpo = doc.getString("parteCuerpo") ?: "",
+                    nombreOriginal = doc.getString("nombreOriginal") ?: ""
+                )
+            }
+            .filter { it.nombre.isNotBlank() }
     }
 
     suspend fun guardarRutina(
@@ -40,7 +45,8 @@ class CrearRutinaRepository {
                         "ejercicioId" to ej.ejercicioId,
                         "nombre" to ej.nombre,
                         "series" to ej.series,
-                        "repeticiones" to ej.repeticiones
+                        "repeticiones" to ej.repeticiones,
+                        "imagenUrl" to ej.imagenUrl
                     )
                 },
                 "fechaCreacion" to Timestamp.now()
