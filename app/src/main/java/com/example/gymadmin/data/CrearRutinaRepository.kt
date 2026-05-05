@@ -12,7 +12,7 @@ class CrearRutinaRepository {
 
     suspend fun buscarEjercicios(query: String): List<Pair<String, String>> {
         return try {
-            db.collection("Ejercicios")
+            db.collection("ejercicios")
                 .get()
                 .await()
                 .documents

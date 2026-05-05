@@ -1,0 +1,92 @@
+package com.example.gymadmin.data
+
+import com.example.gymadmin.model.EjercicioSesion
+import com.example.gymadmin.model.EntrenamientoItem
+import com.example.gymadmin.model.EntrenamientoSerie
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.ktx.firestore
+import com.google.firebase.ktx.Firebase
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+
+class EntrenamientoRepository {
+    private val db = Firebase.firestore
+
+    suspend fun obtenerEjerciciosRutina(uid: String, rutinaId: String): Pair<String, List<EjercicioSesion>> {
+        return try {
+            val doc = db.collection("usuarios")
+                .document(uid)
+                .collection("rutinas")
+                .document(rutinaId)
+                .get()
+                .await()
+            val nombre = doc.getString("nombre") ?: ""
+            @Suppress("UNCHECKED_CAST")
+            val ejerciciosRaw = doc.get("ejercicios") as? List<Map<String, Any>> ?: emptyList()
+            val ejercicios = ejerciciosRaw.map { map ->
+                EjercicioSesion(
+                    nombre = map["nombre"] as? String ?: "",
+                    series = listOf(EntrenamientoSerie())
+                )
+            }
+            nombre to ejercicios
+        } catch (e: Exception) {
+            "" to emptyList()
+        }
+    }
+
+    suspend fun guardarEntrenamiento(uid: String, data: Map<String, Any>): Boolean {
+        return try {
+            db.collection("usuarios")
+                .document(uid)
+                .collection("entrenamientos")
+                .add(data)
+                .await()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    fun obtenerHistorialFlow(uid: String): Flow<List<EntrenamientoItem>> = callbackFlow {
+        val listener = db.collection("usuarios")
+            .document(uid)
+            .collection("entrenamientos")
+            .orderBy("fecha", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                val lista = snapshot?.documents?.map { doc ->
+                    @Suppress("UNCHECKED_CAST")
+                    val ejerciciosRaw = doc.get("ejercicios") as? List<Map<String, Any>> ?: emptyList()
+                    val ejercicios = ejerciciosRaw.map { ejMap ->
+                        @Suppress("UNCHECKED_CAST")
+                        val seriesRaw = ejMap["series"] as? List<Map<String, Any>> ?: emptyList()
+                        EjercicioSesion(
+                            nombre = ejMap["nombre"] as? String ?: "",
+                            series = seriesRaw.map { serieMap ->
+                                EntrenamientoSerie(
+                                    peso = serieMap["peso"] as? String ?: "",
+                                    repeticiones = serieMap["repeticiones"] as? String ?: ""
+                                )
+                            }
+                        )
+                    }
+                    EntrenamientoItem(
+                        id = doc.id,
+                        rutinaId = doc.getString("rutinaId") ?: "",
+                        rutinaNombre = doc.getString("rutinaNombre") ?: "",
+                        fecha = doc.getTimestamp("fecha"),
+                        duracionSegundos = doc.getLong("duracionSegundos") ?: 0L,
+                        ejercicios = ejercicios
+                    )
+                } ?: emptyList()
+                trySend(lista)
+            }
+        awaitClose { listener.remove() }
+    }
+}

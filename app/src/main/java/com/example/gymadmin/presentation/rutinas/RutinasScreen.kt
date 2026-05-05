@@ -30,12 +30,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +54,10 @@ import com.example.gymadmin.ui.theme.Gray
 import com.example.gymadmin.ui.theme.logo
 
 @Composable
-fun RutinasScreen(vm: RutinasViewModel = viewModel()) {
+fun RutinasScreen(
+    vm: RutinasViewModel = viewModel(),
+    onIniciarEntrenamiento: (rutinaId: String) -> Unit = {}
+) {
     val rutinas by vm.rutinas.collectAsState()
     val isLoading by vm.isLoading.collectAsState()
     val error by vm.error.collectAsState()
@@ -103,7 +103,8 @@ fun RutinasScreen(vm: RutinasViewModel = viewModel()) {
         DetalleRutinaScreen(
             rutina = rutinaSeleccionada!!,
             onBack = { rutinaSeleccionada = null },
-            onEliminar = { rutinaAEliminar = rutinaSeleccionada }
+            onEliminar = { rutinaAEliminar = rutinaSeleccionada },
+            onIniciarEntrenamiento = { onIniciarEntrenamiento(rutinaSeleccionada!!.id) }
         )
     } else {
         RutinasListScreen(
@@ -274,18 +275,9 @@ private fun RutinaCard(
 private fun DetalleRutinaScreen(
     rutina: RutinaItem,
     onBack: () -> Unit,
-    onEliminar: () -> Unit
+    onEliminar: () -> Unit,
+    onIniciarEntrenamiento: () -> Unit
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    var mostrarSnackbar by remember { mutableStateOf(false) }
-
-    LaunchedEffect(mostrarSnackbar) {
-        if (mostrarSnackbar) {
-            snackbarHostState.showSnackbar("Próximamente")
-            mostrarSnackbar = false
-        }
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -383,7 +375,7 @@ private fun DetalleRutinaScreen(
 
             // Botón iniciar entrenamiento
             Button(
-                onClick = { mostrarSnackbar = true },
+                onClick = onIniciarEntrenamiento,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -407,12 +399,6 @@ private fun DetalleRutinaScreen(
             }
         }
 
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 80.dp, start = 16.dp, end = 16.dp)
-        )
     }
 }
 
