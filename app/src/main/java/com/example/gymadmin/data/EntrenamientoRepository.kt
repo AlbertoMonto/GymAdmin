@@ -29,9 +29,11 @@ class EntrenamientoRepository {
             @Suppress("UNCHECKED_CAST")
             val ejerciciosRaw = doc.get("ejercicios") as? List<Map<String, Any>> ?: emptyList()
             val ejercicios = ejerciciosRaw.map { map ->
+                val seriesCount = ((map["series"] as? Long)?.toInt() ?: 1).coerceAtLeast(1)
+                val repsObj = (map["repeticiones"] as? Long)?.toInt() ?: 0
                 EjercicioSesion(
                     nombre = map["nombre"] as? String ?: "",
-                    series = listOf(EntrenamientoSerie())
+                    series = List(seriesCount) { EntrenamientoSerie(repsObjetivo = repsObj) }
                 )
             }
             RutinaInfo(nombre, color, ejercicios)

@@ -1,5 +1,6 @@
 package com.example.gymadmin.presentation.entrenamiento
 
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -47,16 +49,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gymadmin.model.EjercicioSesion
+import com.example.gymadmin.model.EntrenamientoSerie
 import com.example.gymadmin.ui.theme.Black
 import com.example.gymadmin.ui.theme.Gray
 import com.example.gymadmin.ui.theme.logo
 
 @Composable
-fun EntrenamientoScreen(
-    rutinaId: String,
-    onBack: () -> Unit,
-    vm: EntrenamientoViewModel = viewModel(factory = EntrenamientoViewModel.provideFactory(rutinaId))
-) {
+fun EntrenamientoScreen(onBack: () -> Unit) {
+    val activity = LocalContext.current as ComponentActivity
+    val vm: ActiveWorkoutViewModel = viewModel(viewModelStoreOwner = activity)
+
     val rutinaNombre by vm.rutinaNombre.collectAsState()
     val ejercicios by vm.ejercicios.collectAsState()
     val segundos by vm.segundos.collectAsState()
@@ -65,7 +67,10 @@ fun EntrenamientoScreen(
     val error by vm.error.collectAsState()
 
     LaunchedEffect(guardadoExitoso) {
-        if (guardadoExitoso) onBack()
+        if (guardadoExitoso) {
+            vm.clearGuardadoExitoso()
+            onBack()
+        }
     }
 
     Column(
@@ -73,7 +78,7 @@ fun EntrenamientoScreen(
             .fillMaxSize()
             .background(Black)
     ) {
-        // Barra superior fija
+        // Barra superior
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -124,14 +129,13 @@ fun EntrenamientoScreen(
                     EjercicioSesionCard(
                         ejercicio = ejercicios[eIdx],
                         onPesoChange = { sIdx, v -> vm.onPesoChange(eIdx, sIdx, v) },
-                        onRepsChange = { sIdx, v -> vm.onRepsChange(eIdx, sIdx, v) },
-                        onAddSerie = { vm.addSerie(eIdx) }
+                        onRepsChange = { sIdx, v -> vm.onRepsChange(eIdx, sIdx, v) }
                     )
                 }
             }
         }
 
-        // Botón finalizar fijo en el fondo
+        // Botón finalizar fijo al fondo
         Button(
             onClick = { vm.guardarEntrenamiento() },
             modifier = Modifier
@@ -182,8 +186,7 @@ fun EntrenamientoScreen(
 private fun EjercicioSesionCard(
     ejercicio: EjercicioSesion,
     onPesoChange: (serieIdx: Int, valor: String) -> Unit,
-    onRepsChange: (serieIdx: Int, valor: String) -> Unit,
-    onAddSerie: () -> Unit
+    onRepsChange: (serieIdx: Int, valor: String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -203,12 +206,7 @@ private fun EjercicioSesionCard(
 
         // Cabecera de columnas
         Row(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                "Serie",
-                color = Color.Gray,
-                fontSize = 12.sp,
-                modifier = Modifier.width(48.dp)
-            )
+            Text("Serie", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.width(48.dp))
             Text(
                 "Peso (kg)",
                 color = Color.Gray,
@@ -218,7 +216,7 @@ private fun EjercicioSesionCard(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                "Reps",
+                "Reps realizadas",
                 color = Color.Gray,
                 fontSize = 12.sp,
                 modifier = Modifier.weight(1f),
@@ -227,63 +225,74 @@ private fun EjercicioSesionCard(
         }
 
         ejercicio.series.forEachIndexed { sIdx, serie ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${sIdx + 1}",
-                    color = logo,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.width(48.dp)
-                )
-                OutlinedTextField(
-                    value = serie.peso,
-                    onValueChange = { v ->
-                        onPesoChange(sIdx, v.filter { it.isDigit() || it == '.' })
-                    },
-                    placeholder = { Text("0", color = Color(0xFF666666), fontSize = 13.sp) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    textStyle = LocalTextStyle.current.copy(
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center
-                    ),
-                    colors = serieFieldColors(),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                OutlinedTextField(
-                    value = serie.repeticiones,
-                    onValueChange = { v ->
-                        onRepsChange(sIdx, v.filter { it.isDigit() })
-                    },
-                    placeholder = { Text("0", color = Color(0xFF666666), fontSize = 13.sp) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    textStyle = LocalTextStyle.current.copy(
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center
-                    ),
-                    colors = serieFieldColors(),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp)
-                )
-            }
+            SerieRow(
+                numero = sIdx + 1,
+                serie = serie,
+                onPesoChange = { v -> onPesoChange(sIdx, v) },
+                onRepsChange = { v -> onRepsChange(sIdx, v) }
+            )
         }
+    }
+}
 
-        TextButton(
-            onClick = onAddSerie,
-            modifier = Modifier.align(Alignment.End)
-        ) {
-            Text("+ Añadir serie", color = logo, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        }
+@Composable
+private fun SerieRow(
+    numero: Int,
+    serie: EntrenamientoSerie,
+    onPesoChange: (String) -> Unit,
+    onRepsChange: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "$numero",
+            color = logo,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.width(48.dp)
+        )
+        OutlinedTextField(
+            value = serie.peso,
+            onValueChange = { v -> onPesoChange(v.filter { it.isDigit() || it == '.' }) },
+            placeholder = { Text("0", color = Color(0xFF555555), fontSize = 13.sp, textAlign = TextAlign.Center) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            textStyle = LocalTextStyle.current.copy(
+                color = Color.White,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            ),
+            colors = serieFieldColors(),
+            modifier = Modifier
+                .weight(1f)
+                .height(52.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        OutlinedTextField(
+            value = serie.repeticiones,
+            onValueChange = { v -> onRepsChange(v.filter { it.isDigit() }) },
+            placeholder = {
+                Text(
+                    text = if (serie.repsObjetivo > 0) "obj: ${serie.repsObjetivo}" else "0",
+                    color = Color(0xFF555555),
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center
+                )
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            textStyle = LocalTextStyle.current.copy(
+                color = Color.White,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            ),
+            colors = serieFieldColors(),
+            modifier = Modifier
+                .weight(1f)
+                .height(52.dp)
+        )
     }
 }
 
@@ -296,7 +305,7 @@ private fun serieFieldColors() = OutlinedTextFieldDefaults.colors(
     cursorColor = logo
 )
 
-private fun formatTiempo(segundos: Long): String {
+internal fun formatTiempo(segundos: Long): String {
     val h = segundos / 3600
     val m = (segundos % 3600) / 60
     val s = segundos % 60

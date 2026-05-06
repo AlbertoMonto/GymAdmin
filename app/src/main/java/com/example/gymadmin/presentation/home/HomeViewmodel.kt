@@ -1,10 +1,10 @@
 package com.example.gymadmin.presentation.home
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.gymadmin.model.Ejercicio
-import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.Dispatchers
@@ -14,39 +14,61 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-class HomeViewmodel: ViewModel() {
-    private var db: FirebaseFirestore = Firebase.firestore
-    private val _ejercicios = MutableStateFlow<List<Ejercicio>>(emptyList())
-    val ejercicios: StateFlow<List<Ejercicio>> = _ejercicios
+data class UltimoEntrenamientoResumen(
+    val rutinaId: String,
+    val rutinaNombre: String,
+    val rutinaColor: String,
+    val fecha: Timestamp?,
+    val duracionSegundos: Long
+)
 
+class HomeViewmodel : ViewModel() {
+
+    private val db = Firebase.firestore
+    private val auth = FirebaseAuth.getInstance()
+
+    private val _ultimosEntrenamientos = MutableStateFlow<List<UltimoEntrenamientoResumen>>(emptyList())
+    val ultimosEntrenamientos: StateFlow<List<UltimoEntrenamientoResumen>> = _ultimosEntrenamientos
+
+    private val _isLoading = MutableStateFlow(true)
+    val isLoading: StateFlow<Boolean> = _isLoading
 
     init {
-
-        getEjercicios()
+        cargarUltimosEntrenamientos()
     }
 
-    private fun getEjercicios() {
+    private fun cargarUltimosEntrenamientos() {
         viewModelScope.launch {
-            val result: List<Ejercicio> = withContext(Dispatchers.IO){
-                getAllEjercicios()
-            }
-            _ejercicios.value = result
-
-        }
-    }
-
-    private suspend fun getAllEjercicios():List<Ejercicio>{
-        return try {
-            db.collection("Ejercicios")
-                .get()
-                .await()
-                .documents
-                .mapNotNull { snapshot ->
-                    snapshot.toObject(Ejercicio::class.java)
+            val uid = auth.currentUser?.uid ?: run { _isLoading.value = false; return@launch }
+            try {
+                val docs = withContext(Dispatchers.IO) {
+                    db.collection("usuarios").document(uid)
+                        .collection("entrenamientos")
+                        .orderBy("fecha", Query.Direction.DESCENDING)
+                        .limit(50)
+                        .get()
+                        .await()
+                        .documents
                 }
-        }catch (e: Exception) {
-            Log.i("albertoo", e.toString())
-            emptyList()
+                // Keep only the most recent workout per routine
+                val byRutina = linkedMapOf<String, UltimoEntrenamientoResumen>()
+                docs.forEach { doc ->
+                    val rutinaId = doc.getString("rutinaId") ?: return@forEach
+                    if (!byRutina.containsKey(rutinaId)) {
+                        byRutina[rutinaId] = UltimoEntrenamientoResumen(
+                            rutinaId = rutinaId,
+                            rutinaNombre = doc.getString("rutinaNombre") ?: "",
+                            rutinaColor = doc.getString("color") ?: "#FF6B00",
+                            fecha = doc.getTimestamp("fecha"),
+                            duracionSegundos = doc.getLong("duracionSegundos") ?: 0L
+                        )
+                    }
+                }
+                _ultimosEntrenamientos.value = byRutina.values.toList()
+            } catch (_: Exception) {
+                // show empty state silently
+            }
+            _isLoading.value = false
         }
     }
 }
