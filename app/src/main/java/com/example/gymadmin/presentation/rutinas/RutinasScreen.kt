@@ -30,6 +30,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,8 +50,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gymadmin.model.EjercicioEnRutina
 import com.example.gymadmin.model.RutinaItem
-import com.example.gymadmin.ui.theme.Black
-import com.example.gymadmin.ui.theme.Gray
 import com.example.gymadmin.ui.theme.logo
 
 @Composable
@@ -65,7 +64,6 @@ fun RutinasScreen(
     var rutinaSeleccionada by remember { mutableStateOf<RutinaItem?>(null) }
     var rutinaAEliminar by remember { mutableStateOf<RutinaItem?>(null) }
 
-    // Intercept hardware back when in detail view
     if (rutinaSeleccionada != null) {
         BackHandler { rutinaSeleccionada = null }
     }
@@ -73,14 +71,14 @@ fun RutinasScreen(
     if (error != null) {
         AlertDialog(
             onDismissRequest = { vm.clearError() },
-            title = { Text("Error", color = Color.White, fontWeight = FontWeight.Bold) },
-            text = { Text(error!!, color = Color(0xFFCCCCCC)) },
+            title = { Text("Error", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold) },
+            text = { Text(error!!, color = MaterialTheme.colorScheme.onSurfaceVariant) },
             confirmButton = {
                 TextButton(onClick = { vm.clearError() }) {
                     Text("OK", color = logo, fontWeight = FontWeight.Bold)
                 }
             },
-            containerColor = Gray,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -126,10 +124,9 @@ private fun RutinasListScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Black)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Cabecera
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -138,7 +135,7 @@ private fun RutinasListScreen(
             ) {
                 Text(
                     text = "Mis Rutinas",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -146,66 +143,60 @@ private fun RutinasListScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "(${rutinas.size})",
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 18.sp
                     )
                 }
             }
 
             when {
-                isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                isLoading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = logo)
+                }
+
+                rutinas.isEmpty() -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        CircularProgressIndicator(color = logo)
+                        Icon(
+                            imageVector = Icons.Default.FitnessCenter,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Text(
+                            text = "Todavía no tienes rutinas",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 16.sp
+                        )
+                        Text(
+                            text = "Crea una desde la pestaña \"Crear\"",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp
+                        )
                     }
                 }
 
-                rutinas.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.FitnessCenter,
-                                contentDescription = null,
-                                tint = Color(0xFF3E3E3E),
-                                modifier = Modifier.size(64.dp)
-                            )
-                            Text(
-                                text = "Todavía no tienes rutinas",
-                                color = Color.Gray,
-                                fontSize = 16.sp
-                            )
-                            Text(
-                                text = "Crea una desde la pestaña \"Crear\"",
-                                color = Color(0xFF555555),
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                }
-
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 16.dp)
-                    ) {
-                        items(rutinas, key = { it.id }) { rutina ->
-                            RutinaCard(
-                                rutina = rutina,
-                                onClick = { onSelectRutina(rutina) },
-                                onEliminar = { onEliminarRutina(rutina) }
-                            )
-                        }
+                else -> LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp)
+                ) {
+                    items(rutinas, key = { it.id }) { rutina ->
+                        RutinaCard(
+                            rutina = rutina,
+                            onClick = { onSelectRutina(rutina) },
+                            onEliminar = { onEliminarRutina(rutina) }
+                        )
                     }
                 }
             }
@@ -223,7 +214,7 @@ private fun RutinaCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Gray)
+            .background(MaterialTheme.colorScheme.surface)
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -231,7 +222,7 @@ private fun RutinaCard(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = rutina.nombre,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -250,14 +241,14 @@ private fun RutinaCard(
                 )
                 Text(
                     text = rutina.dia,
-                    color = Color(0xFFAAAAAA),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp
                 )
             }
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = "${rutina.ejercicios.size} ejercicio${if (rutina.ejercicios.size != 1) "s" else ""}",
-                color = Color(0xFF777777),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp
             )
         }
@@ -281,10 +272,9 @@ private fun DetalleRutinaScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Black)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Barra superior
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -295,12 +285,12 @@ private fun DetalleRutinaScreen(
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
                         contentDescription = "Volver",
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
                 Text(
                     text = rutina.nombre,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -316,12 +306,10 @@ private fun DetalleRutinaScreen(
                 }
             }
 
-            HorizontalDivider(color = Color(0xFF2E2E2E))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
-            // Info del día
             Row(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -333,37 +321,32 @@ private fun DetalleRutinaScreen(
                 )
                 Text(
                     text = rutina.dia,
-                    color = Color(0xFFAAAAAA),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp
                 )
             }
 
-            // Lista de ejercicios
             if (rutina.ejercicios.isEmpty()) {
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Esta rutina no tiene ejercicios",
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 15.sp
                     )
                 }
             } else {
                 Text(
                     text = "Ejercicios (${rutina.ejercicios.size})",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
                 LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 16.dp),
+                    modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
@@ -373,7 +356,6 @@ private fun DetalleRutinaScreen(
                 }
             }
 
-            // Botón iniciar entrenamiento
             Button(
                 onClick = onIniciarEntrenamiento,
                 modifier = Modifier
@@ -398,7 +380,6 @@ private fun DetalleRutinaScreen(
                 )
             }
         }
-
     }
 }
 
@@ -408,7 +389,7 @@ private fun EjercicioDetalleItem(ejercicio: EjercicioEnRutina) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(Gray)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -416,21 +397,19 @@ private fun EjercicioDetalleItem(ejercicio: EjercicioEnRutina) {
             imageVector = Icons.Default.FitnessCenter,
             contentDescription = null,
             tint = logo,
-            modifier = Modifier
-                .size(18.dp)
-                .padding(end = 0.dp)
+            modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = ejercicio.nombre,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium
             )
             Text(
                 text = "${ejercicio.series} series  ×  ${ejercicio.repeticiones} reps",
-                color = Color(0xFF999999),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )
         }
@@ -445,19 +424,19 @@ private fun ConfirmarEliminarDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Gray,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(16.dp),
         title = {
             Text(
                 text = "Eliminar rutina",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold
             )
         },
         text = {
             Text(
                 text = "¿Estás seguro de que quieres eliminar \"$nombreRutina\"? Esta acción no se puede deshacer.",
-                color = Color(0xFFCCCCCC),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp
             )
         },
@@ -472,7 +451,7 @@ private fun ConfirmarEliminarDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar", color = Color.Gray)
+                Text("Cancelar", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )

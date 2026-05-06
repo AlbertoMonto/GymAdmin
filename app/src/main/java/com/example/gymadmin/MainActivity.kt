@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,8 +32,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             navHostController = rememberNavController()
-            val isDarkMode by themePreferences.isDarkMode.collectAsState(initial = true)
-            GymAdminTheme(darkTheme = isDarkMode) {
+            val themeMode by themePreferences.themeMode.collectAsState(initial = "dark")
+            val systemDark = isSystemInDarkTheme()
+            val isDark = when (themeMode) {
+                "light" -> false
+                "system" -> systemDark
+                else -> true
+            }
+            GymAdminTheme(darkTheme = isDark) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -45,9 +52,5 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        val currentUser = auth.currentUser
-        if (currentUser != null) {
-            //Navegar a home
-        }
     }
 }

@@ -50,6 +50,9 @@ class ActiveWorkoutViewModel : ViewModel() {
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
+    private val _notas = MutableStateFlow("")
+    val notas: StateFlow<String> = _notas
+
     private var timerJob: Job? = null
 
     fun iniciarEntrenamiento(id: String) {
@@ -109,6 +112,7 @@ class ActiveWorkoutViewModel : ViewModel() {
                 "color" to _rutinaColor.value,
                 "fecha" to Timestamp.now(),
                 "duracionSegundos" to _segundos.value,
+                "notas" to _notas.value,
                 "ejercicios" to _ejercicios.value.map { ej ->
                     mapOf(
                         "nombre" to ej.nombre,
@@ -125,11 +129,25 @@ class ActiveWorkoutViewModel : ViewModel() {
             if (exito) {
                 timerJob?.cancel()
                 _isActive.value = false
+                _notas.value = ""
                 _guardadoExitoso.value = true
             } else {
                 _error.value = "Error al guardar el entrenamiento"
             }
         }
+    }
+
+    fun onNotasChange(value: String) { _notas.value = value }
+
+    fun cancelarEntrenamiento() {
+        timerJob?.cancel()
+        _isActive.value = false
+        _rutinaNombre.value = ""
+        _rutinaId.value = ""
+        _rutinaColor.value = "#FF6B00"
+        _segundos.value = 0L
+        _ejercicios.value = emptyList()
+        _notas.value = ""
     }
 
     fun clearError() { _error.value = null }

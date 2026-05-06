@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -37,8 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.gymadmin.ui.theme.Black
-import com.example.gymadmin.ui.theme.ShapeButton
 import com.example.gymadmin.ui.theme.logo
 import java.util.Calendar
 
@@ -47,22 +44,24 @@ fun HomeScreen(
     viewmodel: HomeViewmodel = viewModel(),
     onComenzarEntrenamiento: () -> Unit = {},
     onVerHistorial: () -> Unit = {},
-    onVerRutinas: () -> Unit = {}
+    onVerRutinas: () -> Unit = {},
+    onVerPeso: () -> Unit = {}
 ) {
     val ultimosEntrenamientos by viewmodel.ultimosEntrenamientos.collectAsState()
     val isLoading by viewmodel.isLoading.collectAsState()
+    val nombreUsuario = viewmodel.nombreUsuario
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Black)
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "Hola, Atleta",
-            color = Color.White,
+            "Bienvenido, $nombreUsuario",
+            color = MaterialTheme.colorScheme.onBackground,
             fontWeight = FontWeight.Bold,
             fontSize = 28.sp
         )
@@ -72,24 +71,33 @@ fun HomeScreen(
         HomeActionButton(
             label = "Comenzar entrenamiento",
             containerColor = logo,
+            textColor = Color.White,
             onClick = onComenzarEntrenamiento
         )
         HomeActionButton(
             label = "Ver mis entrenamientos",
-            containerColor = ShapeButton,
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            textColor = MaterialTheme.colorScheme.onSecondaryContainer,
             onClick = onVerHistorial
         )
         HomeActionButton(
             label = "Ver mis rutinas",
-            containerColor = ShapeButton,
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            textColor = MaterialTheme.colorScheme.onSecondaryContainer,
             onClick = onVerRutinas
+        )
+        HomeActionButton(
+            label = "Historial de peso",
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            textColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            onClick = onVerPeso
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             "Últimos entrenamientos",
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onBackground,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp
         )
@@ -115,12 +123,12 @@ fun HomeScreen(
                     Icon(
                         Icons.Default.FitnessCenter,
                         contentDescription = null,
-                        tint = Color(0xFF3E3E3E),
+                        tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(52.dp)
                     )
                     Text(
                         "¡Empieza tu primer entrenamiento!",
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -147,9 +155,8 @@ private fun UltimoEntrenamientoCard(entrenamiento: UltimoEntrenamientoResumen) {
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF393939))
+            .background(MaterialTheme.colorScheme.surface)
     ) {
-        // Barra lateral de color
         Box(
             modifier = Modifier
                 .width(4.dp)
@@ -157,7 +164,6 @@ private fun UltimoEntrenamientoCard(entrenamiento: UltimoEntrenamientoResumen) {
                 .background(accentColor)
         )
 
-        // Contenido
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -166,14 +172,14 @@ private fun UltimoEntrenamientoCard(entrenamiento: UltimoEntrenamientoResumen) {
         ) {
             Text(
                 text = entrenamiento.rutinaNombre,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1
             )
             Text(
                 text = formatFechaHome(entrenamiento),
-                color = Color(0xFFAAAAAA),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )
             Text(
@@ -187,7 +193,12 @@ private fun UltimoEntrenamientoCard(entrenamiento: UltimoEntrenamientoResumen) {
 }
 
 @Composable
-private fun HomeActionButton(label: String, containerColor: Color, onClick: () -> Unit = {}) {
+private fun HomeActionButton(
+    label: String,
+    containerColor: Color,
+    textColor: Color,
+    onClick: () -> Unit = {}
+) {
     Button(
         onClick = onClick,
         modifier = Modifier
@@ -196,11 +207,9 @@ private fun HomeActionButton(label: String, containerColor: Color, onClick: () -
         colors = ButtonDefaults.buttonColors(containerColor = containerColor),
         shape = MaterialTheme.shapes.medium
     ) {
-        Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        Text(label, color = textColor, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
     }
 }
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 private fun parseHexColor(hex: String): Color {
     if (hex.isBlank()) return logo

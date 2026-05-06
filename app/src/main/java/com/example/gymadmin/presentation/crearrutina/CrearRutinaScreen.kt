@@ -39,6 +39,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SnackbarHost
@@ -68,28 +69,16 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.gymadmin.model.EjercicioEnRutina
 import com.example.gymadmin.model.EjercicioResultado
-import com.example.gymadmin.ui.theme.Black
-import com.example.gymadmin.ui.theme.Gray
 import com.example.gymadmin.ui.theme.logo
 
-// ─── Paleta de 32 colores ─────────────────────────────────────────────────────
-
 private val COLORES_RUTINA = listOf(
-    // Fila 1: Rojos / Naranjas / Amarillos / Verdes cálidos
     "#FF3B30", "#FF6B00", "#FF9500", "#FFD60A",
-    // Fila 2: Verdes / Turquesas / Azules
     "#34C759", "#30D158", "#00C7BE", "#32ADE6",
-    // Fila 3: Azules / Índigo / Violeta / Rosa
     "#007AFF", "#5856D6", "#BF5AF2", "#FF2D55",
-    // Fila 4: Fucsia / Morado / Índigo oscuro / Azul material
     "#E91E63", "#9C27B0", "#673AB7", "#2196F3",
-    // Fila 5: Naranja material / Ámbar / Lima / Cian
     "#FF5722", "#FF9800", "#CDDC39", "#00BCD4",
-    // Fila 6: Verde azulado / Verde / Verde lima / Azul claro
     "#009688", "#4CAF50", "#8BC34A", "#03A9F4",
-    // Fila 7: Rojos oscuros / Naranja oscuro / Verde oscuro / Azul oscuro
     "#B71C1C", "#E65100", "#1B5E20", "#0D47A1",
-    // Fila 8: Púrpura oscuro / Rosa oscuro / Oliva oscuro / Gris azulado
     "#4A148C", "#880E4F", "#827717", "#37474F"
 )
 
@@ -103,8 +92,6 @@ private fun parseHexColor(hex: String): Color {
     }
 }
 
-// ─── Constantes ───────────────────────────────────────────────────────────────
-
 private val DIAS = listOf(
     "Lunes", "Martes", "Miércoles", "Jueves",
     "Viernes", "Sábado", "Domingo", "Sin día fijo"
@@ -114,8 +101,6 @@ private val MUSCULOS_FILTRO = listOf(
     "Todos", "Pecho", "Espalda", "Bíceps", "Tríceps",
     "Hombros", "Piernas", "Glúteos", "Core"
 )
-
-// ─── Pantalla principal ───────────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -146,7 +131,11 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
 
     val showResultados = queryBusqueda.length >= 2 || muscloFiltro != "Todos"
 
-    Box(modifier = Modifier.fillMaxSize().background(Black)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -154,9 +143,13 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Crear Rutina", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "Crear Rutina",
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold
+            )
 
-            // Nombre
             OutlinedTextField(
                 value = nombreRutina,
                 onValueChange = vm::onNombreChange,
@@ -166,7 +159,6 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 colors = gymTextFieldColors()
             )
 
-            // Selector de día
             ExposedDropdownMenuBox(
                 expanded = diaDropdownExpanded,
                 onExpandedChange = { diaDropdownExpanded = it }
@@ -180,7 +172,7 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                         Icon(
                             Icons.Default.ExpandMore,
                             contentDescription = null,
-                            tint = if (diaDropdownExpanded) logo else Color.Gray
+                            tint = if (diaDropdownExpanded) logo else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     modifier = Modifier.fillMaxWidth().menuAnchor(),
@@ -189,11 +181,11 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 ExposedDropdownMenu(
                     expanded = diaDropdownExpanded,
                     onDismissRequest = { diaDropdownExpanded = false },
-                    modifier = Modifier.background(Gray)
+                    modifier = Modifier.background(MaterialTheme.colorScheme.surface)
                 ) {
                     DIAS.forEach { dia ->
                         DropdownMenuItem(
-                            text = { Text(dia, color = Color.White) },
+                            text = { Text(dia, color = MaterialTheme.colorScheme.onSurface) },
                             onClick = {
                                 vm.onDiaChange(dia)
                                 diaDropdownExpanded = false
@@ -203,10 +195,9 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 }
             }
 
-            // ── Selector de color ──────────────────────────────────────────
             Text(
                 "Color de la rutina",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -227,11 +218,15 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                     }
                 }
             }
-            // ──────────────────────────────────────────────────────────────
 
-            HorizontalDivider(color = Color(0xFF2E2E2E))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
-            Text("Añadir ejercicio", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Añadir ejercicio",
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            )
 
             OutlinedTextField(
                 value = queryBusqueda,
@@ -248,7 +243,10 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                         "$ejerciciosCargados ejercicios disponibles"
                     else
                         "⚠ 0 ejercicios cargados — verifica la colección en Firestore",
-                    color = if (ejerciciosCargados > 0) Color(0xFF555555) else Color(0xFFFF9800),
+                    color = if (ejerciciosCargados > 0)
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    else
+                        Color(0xFFFF9800),
                     fontSize = 11.sp,
                     modifier = Modifier.padding(start = 4.dp)
                 )
@@ -266,15 +264,15 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                         onClick = { vm.onMuscloFiltroChange(musculo) },
                         label = { Text(musculo, fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = Color(0xFF2E2E2E),
-                            labelColor = Color.Gray,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             selectedContainerColor = logo,
                             selectedLabelColor = Color.White
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = selected,
-                            borderColor = Color(0xFF444444),
+                            borderColor = MaterialTheme.colorScheme.outline,
                             selectedBorderColor = logo
                         )
                     )
@@ -286,15 +284,23 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    CircularProgressIndicator(color = logo, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("Cargando ejercicios...", color = Color.Gray, fontSize = 13.sp)
+                    CircularProgressIndicator(
+                        color = logo,
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                    Text(
+                        "Cargando ejercicios...",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
                 }
 
                 showResultados && resultadosBusqueda.isNotEmpty() -> Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Gray)
+                        .background(MaterialTheme.colorScheme.surface)
                 ) {
                     resultadosBusqueda.forEachIndexed { index, ejercicio ->
                         EjercicioResultadoItem(
@@ -303,7 +309,7 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                         )
                         if (index < resultadosBusqueda.lastIndex) {
                             HorizontalDivider(
-                                color = Color(0xFF555555),
+                                color = MaterialTheme.colorScheme.outlineVariant,
                                 modifier = Modifier.padding(horizontal = 12.dp)
                             )
                         }
@@ -312,16 +318,16 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
 
                 showResultados && resultadosBusqueda.isEmpty() && !isLoadingEjercicios -> Text(
                     "No se encontraron ejercicios",
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp
                 )
             }
 
             if (ejerciciosEnRutina.isNotEmpty()) {
-                HorizontalDivider(color = Color(0xFF2E2E2E))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 Text(
                     "Ejercicios en la rutina (${ejerciciosEnRutina.size})",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -347,7 +353,12 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 if (isLoading) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
                 } else {
-                    Text("Guardar Rutina", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Guardar Rutina",
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
 
@@ -374,20 +385,20 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
     if (error != null) {
         AlertDialog(
             onDismissRequest = { vm.clearError() },
-            title = { Text("Atención", color = Color.White, fontWeight = FontWeight.Bold) },
-            text = { Text(error!!, color = Color(0xFFCCCCCC)) },
+            title = {
+                Text("Atención", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            },
+            text = { Text(error!!, color = MaterialTheme.colorScheme.onSurfaceVariant) },
             confirmButton = {
                 TextButton(onClick = { vm.clearError() }) {
                     Text("OK", color = logo, fontWeight = FontWeight.Bold)
                 }
             },
-            containerColor = Gray,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(16.dp)
         )
     }
 }
-
-// ─── Color circle ─────────────────────────────────────────────────────────────
 
 @Composable
 private fun ColorCircle(hex: String, isSelected: Boolean, onClick: () -> Unit) {
@@ -397,8 +408,7 @@ private fun ColorCircle(hex: String, isSelected: Boolean, onClick: () -> Unit) {
             .size(36.dp)
             .clip(CircleShape)
             .then(
-                if (isSelected) Modifier.border(2.5.dp, Color.White, CircleShape)
-                else Modifier
+                if (isSelected) Modifier.border(2.5.dp, Color.White, CircleShape) else Modifier
             )
             .clickable { onClick() },
         contentAlignment = Alignment.Center
@@ -422,8 +432,6 @@ private fun ColorCircle(hex: String, isSelected: Boolean, onClick: () -> Unit) {
     }
 }
 
-// ─── Sub-composables ──────────────────────────────────────────────────────────
-
 @Composable
 private fun EjercicioResultadoItem(ejercicio: EjercicioResultado, onClick: () -> Unit) {
     Row(
@@ -438,15 +446,23 @@ private fun EjercicioResultadoItem(ejercicio: EjercicioResultado, onClick: () ->
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = ejercicio.nombre,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
             )
             if (ejercicio.musculo.isNotBlank()) {
-                Text(ejercicio.musculo, color = Color.Gray, fontSize = 12.sp)
+                Text(
+                    ejercicio.musculo,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp
+                )
             }
             if (ejercicio.equipamiento.isNotBlank()) {
-                Text(ejercicio.equipamiento, color = Color(0xFF777777), fontSize = 11.sp)
+                Text(
+                    ejercicio.equipamiento,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp
+                )
             }
         }
         Text("+ Añadir", color = logo, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -459,7 +475,7 @@ private fun EjercicioEnRutinaItem(ejercicio: EjercicioEnRutina, onDelete: () -> 
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(Gray)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -468,13 +484,13 @@ private fun EjercicioEnRutinaItem(ejercicio: EjercicioEnRutina, onDelete: () -> 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = ejercicio.nombre,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium
             )
             Text(
                 text = "${ejercicio.series} series × ${ejercicio.repeticiones} reps",
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp
             )
         }
@@ -491,7 +507,7 @@ private fun EjercicioImagen(url: String, size: Dp) {
         modifier = Modifier
             .size(size)
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF2A2A2A)),
+            .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
         if (!error && url.isNotBlank()) {
@@ -509,7 +525,7 @@ private fun EjercicioImagen(url: String, size: Dp) {
             Icon(
                 Icons.Default.FitnessCenter,
                 contentDescription = null,
-                tint = Color(0xFF555555),
+                tint = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.size(size * 0.45f)
             )
         }
@@ -529,7 +545,7 @@ private fun SeriesRepeticionesDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Gray,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(16.dp),
         title = {
             Row(
@@ -540,19 +556,27 @@ private fun SeriesRepeticionesDialog(
                 Column {
                     Text(
                         ejercicio.nombre,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     )
                     if (ejercicio.musculo.isNotBlank()) {
-                        Text(ejercicio.musculo, color = Color.Gray, fontSize = 12.sp)
+                        Text(
+                            ejercicio.musculo,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
                     }
                 }
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Configura las series y repeticiones:", color = Color(0xFFCCCCCC), fontSize = 14.sp)
+                Text(
+                    "Configura las series y repeticiones:",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 14.sp
+                )
                 OutlinedTextField(
                     value = seriesText,
                     onValueChange = {
@@ -598,7 +622,7 @@ private fun SeriesRepeticionesDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar", color = Color.Gray)
+                Text("Cancelar", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
@@ -606,13 +630,15 @@ private fun SeriesRepeticionesDialog(
 
 @Composable
 private fun gymTextFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = Color.White,
-    unfocusedTextColor = Color.White,
+    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
     focusedBorderColor = logo,
-    unfocusedBorderColor = Color(0xFF4a4a4a),
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
     focusedLabelColor = logo,
-    unfocusedLabelColor = Color.Gray,
+    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
     cursorColor = logo,
+    focusedContainerColor = MaterialTheme.colorScheme.surface,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
     errorBorderColor = Color(0xFFFF4444),
     errorLabelColor = Color(0xFFFF4444)
 )

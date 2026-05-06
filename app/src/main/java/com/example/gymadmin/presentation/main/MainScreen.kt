@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -53,8 +54,8 @@ import com.example.gymadmin.presentation.entrenamiento.EntrenamientoScreen
 import com.example.gymadmin.presentation.entrenamiento.formatTiempo
 import com.example.gymadmin.presentation.historial.HistorialScreen
 import com.example.gymadmin.presentation.home.HomeScreen
+import com.example.gymadmin.presentation.peso.PesoScreen
 import com.example.gymadmin.presentation.rutinas.RutinasScreen
-import com.example.gymadmin.ui.theme.Black
 import com.example.gymadmin.ui.theme.logo
 
 sealed class BottomNavItem(
@@ -95,7 +96,7 @@ fun MainScreen(onSignOut: () -> Unit) {
     val showBanner = isWorkoutActive && !currentRoute.startsWith("entrenamiento")
 
     Scaffold(
-        containerColor = Black,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (showBanner) {
                 ActiveWorkoutBanner(
@@ -111,7 +112,7 @@ fun MainScreen(onSignOut: () -> Unit) {
             }
         },
         bottomBar = {
-            NavigationBar(containerColor = Black) {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
                 bottomNavItems.forEach { item ->
                     val selected = currentDestination?.hierarchy
                         ?.any { it.route == item.route } == true
@@ -129,11 +130,11 @@ fun MainScreen(onSignOut: () -> Unit) {
                             }
                         },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = logo,
-                            selectedTextColor = logo,
-                            indicatorColor = Color(0xFF1E1E1E),
-                            unselectedIconColor = Color.Gray,
-                            unselectedTextColor = Color.Gray
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
                 }
@@ -167,7 +168,8 @@ fun MainScreen(onSignOut: () -> Unit) {
                             launchSingleTop = true
                             restoreState = true
                         }
-                    }
+                    },
+                    onVerPeso = { navController.navigate("peso") }
                 )
             }
             composable(BottomNavItem.Rutinas.route) {
@@ -182,6 +184,7 @@ fun MainScreen(onSignOut: () -> Unit) {
                     }
                 )
             }
+            composable("peso") { PesoScreen(onBack = { navController.popBackStack() }) }
             composable(BottomNavItem.Historial.route) { HistorialScreen() }
             composable(BottomNavItem.CrearRutina.route) { CrearRutinaScreen() }
             composable(BottomNavItem.Cuenta.route) { CuentaScreen(onSignOut = onSignOut) }
@@ -192,8 +195,6 @@ fun MainScreen(onSignOut: () -> Unit) {
         }
     }
 }
-
-// ─── Banner de entrenamiento activo ──────────────────────────────────────────
 
 @Composable
 private fun ActiveWorkoutBanner(
@@ -208,11 +209,10 @@ private fun ActiveWorkoutBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF1A1A1A))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Indicador de color (pulso vivo)
             Box(
                 modifier = Modifier
                     .size(8.dp)
@@ -224,7 +224,7 @@ private fun ActiveWorkoutBanner(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = rutinaNombre.ifBlank { "Entrenamiento en curso" },
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -235,7 +235,7 @@ private fun ActiveWorkoutBanner(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text("EN CURSO", color = accentColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text("·", color = Color(0xFF666666), fontSize = 10.sp)
+                    Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                     Text(
                         text = formatTiempo(segundos),
                         color = accentColor,
@@ -254,7 +254,7 @@ private fun ActiveWorkoutBanner(
                 )
             }
         }
-        HorizontalDivider(color = Color(0xFF2E2E2E))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     }
 }
 

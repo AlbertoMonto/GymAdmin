@@ -15,18 +15,30 @@ fun NavigationWrapper(
     navHostController: NavHostController,
     auth: FirebaseAuth
 ) {
-    NavHost(navController = navHostController, startDestination = "initial"){
-        composable("initial"){
+    NavHost(navController = navHostController, startDestination = "initial") {
+        composable("initial") {
             InitialScreen(
-                navigateToLogin = {navHostController.navigate("login")},
-                navigateToSignUp = {navHostController.navigate("signUp")}
+                navigateToLogin = { navHostController.navigate("login") },
+                navigateToSignUp = { navHostController.navigate("signUp") }
             )
         }
-        composable("login"){
-            LoginScreen(auth){navHostController.navigate("home")}
+        composable("login") {
+            LoginScreen(
+                auth = auth,
+                navigateToHome = { navHostController.navigate("home") },
+                navigateToSignUp = { navHostController.navigate("signUp") }
+            )
         }
-        composable("signUp"){
-            SignUpScreen(auth)
+        composable("signUp") {
+            SignUpScreen(
+                auth = auth,
+                navigateToHome = {
+                    navHostController.navigate("home") {
+                        popUpTo("initial") { inclusive = true }
+                    }
+                },
+                navigateToLogin = { navHostController.popBackStack() }
+            )
         }
         composable("home") {
             MainScreen(

@@ -14,15 +14,15 @@ class CuentaViewmodel(application: Application) : AndroidViewModel(application) 
     private val themePreferences = ThemePreferences(application)
     private val auth = FirebaseAuth.getInstance()
 
-    val isDarkMode = themePreferences.isDarkMode.stateIn(
+    val themeMode = themePreferences.themeMode.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = true
+        initialValue = "dark"
     )
 
-    fun toggleDarkMode(enabled: Boolean) {
+    fun setTheme(mode: String) {
         viewModelScope.launch {
-            themePreferences.setDarkMode(enabled)
+            themePreferences.setTheme(mode)
         }
     }
 

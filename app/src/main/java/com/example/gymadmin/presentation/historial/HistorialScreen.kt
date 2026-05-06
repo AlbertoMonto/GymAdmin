@@ -36,6 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,8 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gymadmin.model.EntrenamientoItem
-import com.example.gymadmin.ui.theme.Black
-import com.example.gymadmin.ui.theme.Gray
 import com.example.gymadmin.ui.theme.logo
 import java.util.Calendar
 
@@ -81,12 +80,11 @@ private data class CalMonth(val year: Int, val month: Int) {
             return c.getActualMaximum(Calendar.DAY_OF_MONTH)
         }
 
-    // Offset: 0=Lun … 6=Dom
     val startOffset: Int
         get() {
             val c = Calendar.getInstance()
             c.set(year, month, 1)
-            val dow = c.get(Calendar.DAY_OF_WEEK) // Sun=1, Mon=2 … Sat=7
+            val dow = c.get(Calendar.DAY_OF_WEEK)
             return if (dow == Calendar.SUNDAY) 6 else dow - 2
         }
 }
@@ -123,14 +121,14 @@ fun HistorialScreen(vm: HistorialViewModel = viewModel()) {
     if (error != null) {
         AlertDialog(
             onDismissRequest = { vm.clearError() },
-            title = { Text("Error", color = Color.White, fontWeight = FontWeight.Bold) },
-            text = { Text(error!!, color = Color(0xFFCCCCCC)) },
+            title = { Text("Error", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold) },
+            text = { Text(error!!, color = MaterialTheme.colorScheme.onSurfaceVariant) },
             confirmButton = {
                 TextButton(onClick = { vm.clearError() }) {
                     Text("OK", color = logo, fontWeight = FontWeight.Bold)
                 }
             },
-            containerColor = Gray,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -161,7 +159,6 @@ private fun HistorialCalendarioScreen(
     var entrenamientoABorrar by remember { mutableStateOf<EntrenamientoItem?>(null) }
     val swipeThreshold = 80f
 
-    // Mapa fecha → color del último entrenamiento de ese día
     val fechaColorMap = remember(entrenamientos) {
         val result = mutableMapOf<SimpleDate, String>()
         entrenamientos
@@ -182,15 +179,20 @@ private fun HistorialCalendarioScreen(
         }.sortedBy { it.fecha?.seconds ?: 0L }
     }
 
-    // Diálogo de confirmación de borrado
     if (entrenamientoABorrar != null) {
         AlertDialog(
             onDismissRequest = { entrenamientoABorrar = null },
-            title = { Text("Eliminar entrenamiento", color = Color.White, fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    "Eliminar entrenamiento",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = {
                 Text(
                     "¿Eliminar este entrenamiento? Esta acción no se puede deshacer.",
-                    color = Color(0xFFCCCCCC)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
@@ -207,10 +209,10 @@ private fun HistorialCalendarioScreen(
             },
             dismissButton = {
                 TextButton(onClick = { entrenamientoABorrar = null }) {
-                    Text("Cancelar", color = Color.Gray)
+                    Text("Cancelar", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            containerColor = Gray,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -218,13 +220,13 @@ private fun HistorialCalendarioScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(Black),
+            .background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         item {
             Text(
                 "Historial",
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
@@ -260,7 +262,7 @@ private fun HistorialCalendarioScreen(
 
         item {
             HorizontalDivider(
-                color = Color(0xFF2E2E2E),
+                color = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
@@ -285,10 +287,14 @@ private fun HistorialCalendarioScreen(
                         Icon(
                             Icons.Default.History,
                             contentDescription = null,
-                            tint = Color(0xFF3E3E3E),
+                            tint = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(52.dp)
                         )
-                        Text("Sin entrenamientos este mes", color = Color.Gray, fontSize = 14.sp)
+                        Text(
+                            "Sin entrenamientos este mes",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp
+                        )
                     }
                 }
             }
@@ -315,6 +321,10 @@ private fun CalendarioMes(
     onNextMonth: () -> Unit
 ) {
     val today = todaySimple()
+    val todayCircleColor = MaterialTheme.colorScheme.outlineVariant
+    val onBackground = MaterialTheme.colorScheme.onBackground
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
 
     val cells = buildList<Int?> {
         repeat(calMonth.startOffset) { add(null) }
@@ -342,13 +352,13 @@ private fun CalendarioMes(
                 Icon(
                     Icons.Default.KeyboardArrowLeft,
                     contentDescription = "Mes anterior",
-                    tint = Color.White,
+                    tint = onBackground,
                     modifier = Modifier.size(28.dp)
                 )
             }
             Text(
                 text = "${monthNames[calMonth.month]} ${calMonth.year}",
-                color = Color.White,
+                color = onBackground,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
             )
@@ -356,7 +366,7 @@ private fun CalendarioMes(
                 Icon(
                     Icons.Default.KeyboardArrowRight,
                     contentDescription = "Mes siguiente",
-                    tint = Color.White,
+                    tint = onBackground,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -370,7 +380,7 @@ private fun CalendarioMes(
                     text = label,
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
-                    color = Color.Gray,
+                    color = onSurfaceVariant,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -394,8 +404,13 @@ private fun CalendarioMes(
                             val isToday = cellDate == today
                             val bgColor = when {
                                 workoutColor != null -> parseHexColor(workoutColor)
-                                isToday -> Color(0xFF555555)
+                                isToday -> todayCircleColor
                                 else -> Color.Transparent
+                            }
+                            val textColor = when {
+                                workoutColor != null -> Color.White
+                                isToday -> onSurface
+                                else -> onBackground
                             }
                             Box(
                                 modifier = Modifier
@@ -406,7 +421,7 @@ private fun CalendarioMes(
                             ) {
                                 Text(
                                     text = day.toString(),
-                                    color = Color.White,
+                                    color = textColor,
                                     fontSize = 13.sp,
                                     fontWeight = if (workoutColor != null || isToday) FontWeight.Bold else FontWeight.Normal
                                 )
@@ -436,7 +451,7 @@ private fun EntrenamientoCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Gray)
+            .background(MaterialTheme.colorScheme.surface)
             .clickable { onClick() }
             .padding(start = 14.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -454,7 +469,7 @@ private fun EntrenamientoCard(
             Spacer(Modifier.width(8.dp))
             Text(
                 text = entrenamiento.rutinaNombre,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -468,14 +483,14 @@ private fun EntrenamientoCard(
                 Icon(
                     Icons.Default.Delete,
                     contentDescription = "Eliminar",
-                    tint = Color(0xFF777777),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
             }
         }
         Text(
             text = formatFechaEspanol(entrenamiento),
-            color = Color(0xFFAAAAAA),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 13.sp,
             modifier = Modifier.padding(start = 18.dp)
         )
@@ -488,7 +503,11 @@ private fun EntrenamientoCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(Icons.Default.AccessTime, null, tint = accentColor, modifier = Modifier.size(13.dp))
-                Text(formatDuracion(entrenamiento.duracionSegundos), color = Color.Gray, fontSize = 12.sp)
+                Text(
+                    formatDuracion(entrenamiento.duracionSegundos),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp
+                )
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -496,7 +515,11 @@ private fun EntrenamientoCard(
             ) {
                 Icon(Icons.Default.FitnessCenter, null, tint = accentColor, modifier = Modifier.size(13.dp))
                 val n = entrenamiento.ejercicios.size
-                Text("$n ejercicio${if (n != 1) "s" else ""}", color = Color.Gray, fontSize = 12.sp)
+                Text(
+                    "$n ejercicio${if (n != 1) "s" else ""}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp
+                )
             }
         }
     }
@@ -512,7 +535,7 @@ private fun DetalleEntrenamientoScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Black)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
@@ -522,11 +545,15 @@ private fun DetalleEntrenamientoScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, "Volver", tint = Color.White)
+                    Icon(
+                        Icons.Default.ArrowBack,
+                        "Volver",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
                 }
                 Text(
                     text = entrenamiento.rutinaNombre,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -535,7 +562,7 @@ private fun DetalleEntrenamientoScreen(
                 )
             }
 
-            HorizontalDivider(color = Color(0xFF2E2E2E))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -544,7 +571,7 @@ private fun DetalleEntrenamientoScreen(
             ) {
                 Text(
                     text = formatFechaEspanol(entrenamiento),
-                    color = Color(0xFFAAAAAA),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp
                 )
                 Row(
@@ -554,13 +581,13 @@ private fun DetalleEntrenamientoScreen(
                     Icon(Icons.Default.AccessTime, null, tint = logo, modifier = Modifier.size(14.dp))
                     Text(
                         formatDuracion(entrenamiento.duracionSegundos),
-                        color = Color(0xFFAAAAAA),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp
                     )
                 }
             }
 
-            HorizontalDivider(color = Color(0xFF2E2E2E))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
             LazyColumn(
                 modifier = Modifier
@@ -574,7 +601,7 @@ private fun DetalleEntrenamientoScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Gray)
+                            .background(MaterialTheme.colorScheme.surface)
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -585,17 +612,32 @@ private fun DetalleEntrenamientoScreen(
                             Icon(Icons.Default.FitnessCenter, null, tint = logo, modifier = Modifier.size(16.dp))
                             Text(
                                 ejercicio.nombre,
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
-                        HorizontalDivider(color = Color(0xFF555555))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         Row(modifier = Modifier.fillMaxWidth()) {
-                            Text("Serie", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.width(44.dp))
-                            Text("Peso", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                            Text("Reps", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                            Text(
+                                "Serie",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 11.sp,
+                                modifier = Modifier.width(44.dp)
+                            )
+                            Text(
+                                "Peso",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 11.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                "Reps",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 11.sp,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
 
                         ejercicio.series.forEachIndexed { i, serie ->
@@ -612,13 +654,13 @@ private fun DetalleEntrenamientoScreen(
                                 )
                                 Text(
                                     if (serie.peso.isBlank()) "—" else "${serie.peso} kg",
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 13.sp,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Text(
                                     if (serie.repeticiones.isBlank()) "—" else "${serie.repeticiones} reps",
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 13.sp,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -626,7 +668,11 @@ private fun DetalleEntrenamientoScreen(
                         }
 
                         if (ejercicio.series.isEmpty()) {
-                            Text("Sin series registradas", color = Color.Gray, fontSize = 12.sp)
+                            Text(
+                                "Sin series registradas",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 12.sp
+                            )
                         }
                     }
                 }

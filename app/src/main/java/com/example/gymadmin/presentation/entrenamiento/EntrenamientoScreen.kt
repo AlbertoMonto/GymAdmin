@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +29,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -36,6 +38,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,8 +55,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gymadmin.model.EjercicioSesion
 import com.example.gymadmin.model.EntrenamientoSerie
-import com.example.gymadmin.ui.theme.Black
-import com.example.gymadmin.ui.theme.Gray
 import com.example.gymadmin.ui.theme.logo
 
 @Composable
@@ -65,6 +68,10 @@ fun EntrenamientoScreen(onBack: () -> Unit) {
     val isLoading by vm.isLoading.collectAsState()
     val guardadoExitoso by vm.guardadoExitoso.collectAsState()
     val error by vm.error.collectAsState()
+    val notas by vm.notas.collectAsState()
+
+    var showFinalizarDialog by remember { mutableStateOf(false) }
+    var showCancelarDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(guardadoExitoso) {
         if (guardadoExitoso) {
@@ -76,9 +83,8 @@ fun EntrenamientoScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Black)
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        // Barra superior
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -86,11 +92,15 @@ fun EntrenamientoScreen(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Volver", tint = Color.White)
+                Icon(
+                    Icons.Default.ArrowBack,
+                    contentDescription = "Volver",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
             }
             Text(
                 text = rutinaNombre.ifBlank { "Entrenamiento" },
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -106,13 +116,11 @@ fun EntrenamientoScreen(onBack: () -> Unit) {
             )
         }
 
-        HorizontalDivider(color = Color(0xFF2E2E2E))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
         if (isLoading && ejercicios.isEmpty()) {
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(color = logo)
@@ -132,51 +140,133 @@ fun EntrenamientoScreen(onBack: () -> Unit) {
                         onRepsChange = { sIdx, v -> vm.onRepsChange(eIdx, sIdx, v) }
                     )
                 }
+                item {
+                    NotasCard(notas = notas, onNotasChange = { vm.onNotasChange(it) })
+                }
             }
         }
 
-        // Botón finalizar fijo al fondo
-        Button(
-            onClick = { vm.guardarEntrenamiento() },
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .height(54.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = logo),
-            shape = RoundedCornerShape(12.dp),
-            enabled = !isLoading
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (isLoading) {
-                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
-            } else {
-                Icon(
-                    Icons.Default.FitnessCenter,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = { showCancelarDialog = true },
+                modifier = Modifier.weight(1f).height(54.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
+                shape = RoundedCornerShape(12.dp),
+                enabled = !isLoading
+            ) {
                 Text(
-                    "Finalizar Entrenamiento",
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+                    "Cancelar",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
+            Button(
+                onClick = { showFinalizarDialog = true },
+                modifier = Modifier.weight(2f).height(54.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = logo),
+                shape = RoundedCornerShape(12.dp),
+                enabled = !isLoading
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
+                } else {
+                    Icon(
+                        Icons.Default.FitnessCenter,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Finalizar", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
+    }
+
+    if (showFinalizarDialog) {
+        AlertDialog(
+            onDismissRequest = { showFinalizarDialog = false },
+            title = {
+                Text(
+                    "¿Finalizar entrenamiento?",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text("Se guardará el progreso realizado.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showFinalizarDialog = false
+                    vm.guardarEntrenamiento()
+                }) {
+                    Text("Finalizar", color = logo, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFinalizarDialog = false }) {
+                    Text("Volver", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(16.dp)
+        )
+    }
+
+    if (showCancelarDialog) {
+        AlertDialog(
+            onDismissRequest = { showCancelarDialog = false },
+            title = {
+                Text(
+                    "¿Cancelar entrenamiento?",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text("Se perderá todo el progreso.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showCancelarDialog = false
+                    vm.cancelarEntrenamiento()
+                    onBack()
+                }) {
+                    Text("Cancelar entrenamiento", color = logo, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelarDialog = false }) {
+                    Text("Volver", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(16.dp)
+        )
     }
 
     if (error != null) {
         AlertDialog(
             onDismissRequest = { vm.clearError() },
-            title = { Text("Error", color = Color.White, fontWeight = FontWeight.Bold) },
-            text = { Text(error!!, color = Color(0xFFCCCCCC)) },
+            title = {
+                Text("Error", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            },
+            text = { Text(error!!, color = MaterialTheme.colorScheme.onSurfaceVariant) },
             confirmButton = {
                 TextButton(onClick = { vm.clearError() }) {
                     Text("OK", color = logo, fontWeight = FontWeight.Bold)
                 }
             },
-            containerColor = Gray,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -192,24 +282,28 @@ private fun EjercicioSesionCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Gray)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = ejercicio.nombre,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold
         )
-        HorizontalDivider(color = Color(0xFF555555))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        // Cabecera de columnas
         Row(modifier = Modifier.fillMaxWidth()) {
-            Text("Serie", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.width(48.dp))
+            Text(
+                "Serie",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                modifier = Modifier.width(48.dp)
+            )
             Text(
                 "Peso (kg)",
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center
@@ -217,7 +311,7 @@ private fun EjercicioSesionCard(
             Spacer(Modifier.width(8.dp))
             Text(
                 "Reps realizadas",
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center
@@ -242,6 +336,8 @@ private fun SerieRow(
     onPesoChange: (String) -> Unit,
     onRepsChange: (String) -> Unit
 ) {
+    val placeholderColor = MaterialTheme.colorScheme.outlineVariant
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -256,18 +352,18 @@ private fun SerieRow(
         OutlinedTextField(
             value = serie.peso,
             onValueChange = { v -> onPesoChange(v.filter { it.isDigit() || it == '.' }) },
-            placeholder = { Text("0", color = Color(0xFF555555), fontSize = 13.sp, textAlign = TextAlign.Center) },
+            placeholder = {
+                Text("0", color = placeholderColor, fontSize = 13.sp, textAlign = TextAlign.Center)
+            },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             textStyle = LocalTextStyle.current.copy(
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
             ),
             colors = serieFieldColors(),
-            modifier = Modifier
-                .weight(1f)
-                .height(52.dp)
+            modifier = Modifier.weight(1f).height(52.dp)
         )
         Spacer(Modifier.width(8.dp))
         OutlinedTextField(
@@ -276,7 +372,7 @@ private fun SerieRow(
             placeholder = {
                 Text(
                     text = if (serie.repsObjetivo > 0) "obj: ${serie.repsObjetivo}" else "0",
-                    color = Color(0xFF555555),
+                    color = placeholderColor,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center
                 )
@@ -284,24 +380,61 @@ private fun SerieRow(
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             textStyle = LocalTextStyle.current.copy(
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
             ),
             colors = serieFieldColors(),
+            modifier = Modifier.weight(1f).height(52.dp)
+        )
+    }
+}
+
+@Composable
+private fun NotasCard(notas: String, onNotasChange: (String) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Notas del entrenamiento",
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        OutlinedTextField(
+            value = notas,
+            onValueChange = onNotasChange,
+            placeholder = {
+                Text(
+                    "Añade notas sobre el entrenamiento...",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp
+                )
+            },
             modifier = Modifier
-                .weight(1f)
-                .height(52.dp)
+                .fillMaxWidth()
+                .heightIn(min = 90.dp),
+            colors = serieFieldColors(),
+            shape = RoundedCornerShape(10.dp),
+            maxLines = 6
         )
     }
 }
 
 @Composable
 private fun serieFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = Color.White,
-    unfocusedTextColor = Color.White,
+    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
     focusedBorderColor = logo,
-    unfocusedBorderColor = Color(0xFF555555),
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    focusedContainerColor = MaterialTheme.colorScheme.surface,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
     cursorColor = logo
 )
 

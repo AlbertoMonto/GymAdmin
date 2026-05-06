@@ -27,6 +27,10 @@ class HomeViewmodel : ViewModel() {
     private val db = Firebase.firestore
     private val auth = FirebaseAuth.getInstance()
 
+    val nombreUsuario: String = auth.currentUser?.displayName?.ifBlank { null }
+        ?: auth.currentUser?.email?.substringBefore("@")
+        ?: "Atleta"
+
     private val _ultimosEntrenamientos = MutableStateFlow<List<UltimoEntrenamientoResumen>>(emptyList())
     val ultimosEntrenamientos: StateFlow<List<UltimoEntrenamientoResumen>> = _ultimosEntrenamientos
 
