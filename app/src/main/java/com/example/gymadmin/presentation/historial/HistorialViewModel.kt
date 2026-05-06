@@ -5,10 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.example.gymadmin.data.EntrenamientoRepository
 import com.example.gymadmin.model.EntrenamientoItem
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class HistorialViewModel : ViewModel() {
 
@@ -33,6 +35,19 @@ class HistorialViewModel : ViewModel() {
                     _entrenamientos.value = lista
                     _isLoading.value = false
                 }
+        }
+    }
+
+    fun borrarEntrenamiento(id: String) {
+        viewModelScope.launch {
+            val uid = auth.currentUser?.uid ?: return@launch
+            try {
+                withContext(Dispatchers.IO) {
+                    repository.borrarEntrenamiento(uid, id)
+                }
+            } catch (_: Exception) {
+                _error.value = "Error al eliminar el entrenamiento"
+            }
         }
     }
 

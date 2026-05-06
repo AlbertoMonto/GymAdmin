@@ -24,11 +24,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -60,7 +63,7 @@ import java.util.Calendar
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-private data class CalMonth(val year: Int, val month: Int) { // month: 0-based (Calendar.MONTH)
+private data class CalMonth(val year: Int, val month: Int) {
     companion object {
         fun now(): CalMonth {
             val c = Calendar.getInstance()
@@ -78,7 +81,7 @@ private data class CalMonth(val year: Int, val month: Int) { // month: 0-based (
             return c.getActualMaximum(Calendar.DAY_OF_MONTH)
         }
 
-    // Empty cells before the 1st: 0=Mon … 6=Sun
+    // Offset: 0=Lun … 6=Dom
     val startOffset: Int
         get() {
             val c = Calendar.getInstance()
@@ -94,6 +97,16 @@ private fun calToSimple(c: Calendar) =
     SimpleDate(c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH))
 
 private fun todaySimple(): SimpleDate = calToSimple(Calendar.getInstance())
+
+private fun parseHexColor(hex: String): Color {
+    if (hex.isBlank()) return logo
+    return try {
+        val argb = 0xFF000000L or hex.removePrefix("#").toLong(16)
+        Color(argb)
+    } catch (_: Exception) {
+        logo
+    }
+}
 
 // ─── Root screen ─────────────────────────────────────────────────────────────
 
@@ -128,7 +141,8 @@ fun HistorialScreen(vm: HistorialViewModel = viewModel()) {
         HistorialCalendarioScreen(
             entrenamientos = entrenamientos,
             isLoading = isLoading,
-            onSelect = { seleccionado = it }
+            onSelect = { seleccionado = it },
+            onDelete = { id -> vm.borrarEntrenamiento(id) }
         )
     }
 }
@@ -139,18 +153,25 @@ fun HistorialScreen(vm: HistorialViewModel = viewModel()) {
 private fun HistorialCalendarioScreen(
     entrenamientos: List<EntrenamientoItem>,
     isLoading: Boolean,
-    onSelect: (EntrenamientoItem) -> Unit
+    onSelect: (EntrenamientoItem) -> Unit,
+    onDelete: (String) -> Unit
 ) {
     var currentMonth by remember { mutableStateOf(CalMonth.now()) }
     var dragAccum by remember { mutableStateOf(0f) }
+    var entrenamientoABorrar by remember { mutableStateOf<EntrenamientoItem?>(null) }
     val swipeThreshold = 80f
 
-    val fechasConEntrenamiento = remember(entrenamientos) {
-        entrenamientos.mapNotNull { item ->
-            val ts = item.fecha ?: return@mapNotNull null
-            val c = Calendar.getInstance().also { it.time = ts.toDate() }
-            calToSimple(c)
-        }.toSet()
+    // Mapa fecha → color del último entrenamiento de ese día
+    val fechaColorMap = remember(entrenamientos) {
+        val result = mutableMapOf<SimpleDate, String>()
+        entrenamientos
+            .sortedBy { it.fecha?.seconds ?: 0L }
+            .forEach { item ->
+                val ts = item.fecha ?: return@forEach
+                val c = Calendar.getInstance().also { it.time = ts.toDate() }
+                result[calToSimple(c)] = item.color.ifBlank { "#FF6B00" }
+            }
+        result
     }
 
     val entrenamientosMes = remember(entrenamientos, currentMonth) {
@@ -161,13 +182,45 @@ private fun HistorialCalendarioScreen(
         }.sortedBy { it.fecha?.seconds ?: 0L }
     }
 
+    // Diálogo de confirmación de borrado
+    if (entrenamientoABorrar != null) {
+        AlertDialog(
+            onDismissRequest = { entrenamientoABorrar = null },
+            title = { Text("Eliminar entrenamiento", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "¿Eliminar este entrenamiento? Esta acción no se puede deshacer.",
+                    color = Color(0xFFCCCCCC)
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDelete(entrenamientoABorrar!!.id)
+                        entrenamientoABorrar = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF4444)),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Eliminar", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { entrenamientoABorrar = null }) {
+                    Text("Cancelar", color = Color.Gray)
+                }
+            },
+            containerColor = Gray,
+            shape = RoundedCornerShape(16.dp)
+        )
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(Black),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
-        // Título
         item {
             Text(
                 "Historial",
@@ -178,7 +231,6 @@ private fun HistorialCalendarioScreen(
             )
         }
 
-        // Calendario con swipe horizontal
         item {
             Box(
                 modifier = Modifier
@@ -199,7 +251,7 @@ private fun HistorialCalendarioScreen(
             ) {
                 CalendarioMes(
                     calMonth = currentMonth,
-                    fechasConEntrenamiento = fechasConEntrenamiento,
+                    fechaColorMap = fechaColorMap,
                     onPrevMonth = { currentMonth = currentMonth.prev() },
                     onNextMonth = { currentMonth = currentMonth.next() }
                 )
@@ -213,22 +265,17 @@ private fun HistorialCalendarioScreen(
             )
         }
 
-        // Lista del mes
         when {
             isLoading -> item {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(40.dp),
+                    modifier = Modifier.fillMaxWidth().padding(40.dp),
                     contentAlignment = Alignment.Center
                 ) { CircularProgressIndicator(color = logo) }
             }
 
             entrenamientosMes.isEmpty() -> item {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(40.dp),
+                    modifier = Modifier.fillMaxWidth().padding(40.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -250,6 +297,7 @@ private fun HistorialCalendarioScreen(
                 EntrenamientoCard(
                     entrenamiento = entrenamiento,
                     onClick = { onSelect(entrenamiento) },
+                    onDelete = { entrenamientoABorrar = entrenamiento },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp)
                 )
             }
@@ -262,7 +310,7 @@ private fun HistorialCalendarioScreen(
 @Composable
 private fun CalendarioMes(
     calMonth: CalMonth,
-    fechasConEntrenamiento: Set<SimpleDate>,
+    fechaColorMap: Map<SimpleDate, String>,
     onPrevMonth: () -> Unit,
     onNextMonth: () -> Unit
 ) {
@@ -285,7 +333,6 @@ private fun CalendarioMes(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
     ) {
-        // Cabecera mes/año con flechas
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -317,7 +364,6 @@ private fun CalendarioMes(
 
         Spacer(Modifier.height(4.dp))
 
-        // Días de la semana
         Row(modifier = Modifier.fillMaxWidth()) {
             listOf("L", "M", "X", "J", "V", "S", "D").forEach { label ->
                 Text(
@@ -333,7 +379,6 @@ private fun CalendarioMes(
 
         Spacer(Modifier.height(6.dp))
 
-        // Semanas
         weeks.forEach { week ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 week.forEach { day ->
@@ -345,10 +390,10 @@ private fun CalendarioMes(
                     ) {
                         if (day != null) {
                             val cellDate = SimpleDate(calMonth.year, calMonth.month, day)
-                            val hasWorkout = cellDate in fechasConEntrenamiento
+                            val workoutColor = fechaColorMap[cellDate]
                             val isToday = cellDate == today
                             val bgColor = when {
-                                hasWorkout -> logo
+                                workoutColor != null -> parseHexColor(workoutColor)
                                 isToday -> Color(0xFF555555)
                                 else -> Color.Transparent
                             }
@@ -363,7 +408,7 @@ private fun CalendarioMes(
                                     text = day.toString(),
                                     color = Color.White,
                                     fontSize = 13.sp,
-                                    fontWeight = if (hasWorkout || isToday) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (workoutColor != null || isToday) FontWeight.Bold else FontWeight.Normal
                                 )
                             }
                         }
@@ -382,43 +427,74 @@ private fun CalendarioMes(
 private fun EntrenamientoCard(
     entrenamiento: EntrenamientoItem,
     onClick: () -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val accentColor = parseHexColor(entrenamiento.color)
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(Gray)
             .clickable { onClick() }
-            .padding(16.dp),
+            .padding(start = 14.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = entrenamiento.rutinaNombre,
-            color = Color.White,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(accentColor)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = entrenamiento.rutinaNombre,
+                color = Color.White,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "Eliminar",
+                    tint = Color(0xFF777777),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
         Text(
             text = formatFechaEspanol(entrenamiento),
             color = Color(0xFFAAAAAA),
-            fontSize = 13.sp
+            fontSize = 13.sp,
+            modifier = Modifier.padding(start = 18.dp)
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(start = 18.dp)
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(Icons.Default.AccessTime, null, tint = logo, modifier = Modifier.size(13.dp))
+                Icon(Icons.Default.AccessTime, null, tint = accentColor, modifier = Modifier.size(13.dp))
                 Text(formatDuracion(entrenamiento.duracionSegundos), color = Color.Gray, fontSize = 12.sp)
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(Icons.Default.FitnessCenter, null, tint = logo, modifier = Modifier.size(13.dp))
+                Icon(Icons.Default.FitnessCenter, null, tint = accentColor, modifier = Modifier.size(13.dp))
                 val n = entrenamiento.ejercicios.size
                 Text("$n ejercicio${if (n != 1) "s" else ""}", color = Color.Gray, fontSize = 12.sp)
             }
@@ -426,7 +502,7 @@ private fun EntrenamientoCard(
     }
 }
 
-// ─── Detalle entrenamiento (sin cambios) ──────────────────────────────────────
+// ─── Detalle entrenamiento ────────────────────────────────────────────────────
 
 @Composable
 private fun DetalleEntrenamientoScreen(
@@ -569,10 +645,7 @@ private fun formatFechaEspanol(entrenamiento: EntrenamientoItem): String {
         "enero", "febrero", "marzo", "abril", "mayo", "junio",
         "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
     )
-    val dayName = dias[c.get(Calendar.DAY_OF_WEEK) - 1]
-    val dayNum = c.get(Calendar.DAY_OF_MONTH)
-    val monthName = meses[c.get(Calendar.MONTH)]
-    return "$dayName, $dayNum de $monthName"
+    return "${dias[c.get(Calendar.DAY_OF_WEEK) - 1]}, ${c.get(Calendar.DAY_OF_MONTH)} de ${meses[c.get(Calendar.MONTH)]}"
 }
 
 private fun formatDuracion(segundos: Long): String {

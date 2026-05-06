@@ -17,17 +17,18 @@ class CrearRutinaViewModel : ViewModel() {
     private val repository = CrearRutinaRepository()
     private val auth = FirebaseAuth.getInstance()
 
-    // Formulario
     private val _nombreRutina = MutableStateFlow("")
     val nombreRutina: StateFlow<String> = _nombreRutina
 
     private val _diaSeleccionado = MutableStateFlow("Sin día fijo")
     val diaSeleccionado: StateFlow<String> = _diaSeleccionado
 
+    private val _colorSeleccionado = MutableStateFlow("#FF6B00")
+    val colorSeleccionado: StateFlow<String> = _colorSeleccionado
+
     private val _ejerciciosEnRutina = MutableStateFlow<List<EjercicioEnRutina>>(emptyList())
     val ejerciciosEnRutina: StateFlow<List<EjercicioEnRutina>> = _ejerciciosEnRutina
 
-    // Búsqueda
     private val _todosLosEjercicios = MutableStateFlow<List<EjercicioResultado>>(emptyList())
 
     private val _queryBusqueda = MutableStateFlow("")
@@ -45,7 +46,6 @@ class CrearRutinaViewModel : ViewModel() {
     private val _ejerciciosCargados = MutableStateFlow(0)
     val ejerciciosCargados: StateFlow<Int> = _ejerciciosCargados
 
-    // Guardar rutina
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
@@ -78,6 +78,7 @@ class CrearRutinaViewModel : ViewModel() {
 
     fun onNombreChange(value: String) { _nombreRutina.value = value }
     fun onDiaChange(value: String) { _diaSeleccionado.value = value }
+    fun onColorChange(hex: String) { _colorSeleccionado.value = hex }
 
     fun onQueryChange(value: String) {
         _queryBusqueda.value = value
@@ -168,6 +169,7 @@ class CrearRutinaViewModel : ViewModel() {
                     uid = uid,
                     nombre = nombre,
                     dia = _diaSeleccionado.value,
+                    color = _colorSeleccionado.value,
                     ejercicios = _ejerciciosEnRutina.value
                 )
             }
@@ -187,6 +189,7 @@ class CrearRutinaViewModel : ViewModel() {
     private fun limpiarFormulario() {
         _nombreRutina.value = ""
         _diaSeleccionado.value = "Sin día fijo"
+        _colorSeleccionado.value = "#FF6B00"
         _ejerciciosEnRutina.value = emptyList()
         _queryBusqueda.value = ""
         _muscloFiltro.value = "Todos"

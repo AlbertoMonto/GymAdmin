@@ -8,5 +8,6 @@ data class EntrenamientoItem(
     val rutinaNombre: String = "",
     val fecha: Timestamp? = null,
     val duracionSegundos: Long = 0L,
-    val ejercicios: List<EjercicioSesion> = emptyList()
+    val ejercicios: List<EjercicioSesion> = emptyList(),
+    val color: String = "#FF6B00"
 )

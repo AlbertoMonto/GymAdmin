@@ -23,6 +23,8 @@ class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
     private val _rutinaNombre = MutableStateFlow("")
     val rutinaNombre: StateFlow<String> = _rutinaNombre
 
+    private val _rutinaColor = MutableStateFlow("#FF6B00")
+
     private val _ejercicios = MutableStateFlow<List<EjercicioSesion>>(emptyList())
     val ejercicios: StateFlow<List<EjercicioSesion>> = _ejercicios
 
@@ -55,11 +57,12 @@ class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
     private fun cargarEjercicios() {
         viewModelScope.launch {
             val uid = auth.currentUser?.uid ?: return@launch
-            val (nombre, ejercicios) = withContext(Dispatchers.IO) {
+            val info = withContext(Dispatchers.IO) {
                 repository.obtenerEjerciciosRutina(uid, rutinaId)
             }
-            _rutinaNombre.value = nombre
-            _ejercicios.value = ejercicios
+            _rutinaNombre.value = info.nombre
+            _rutinaColor.value = info.color
+            _ejercicios.value = info.ejercicios
             _isLoading.value = false
         }
     }
@@ -100,6 +103,7 @@ class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
             val data = hashMapOf(
                 "rutinaId" to rutinaId,
                 "rutinaNombre" to _rutinaNombre.value,
+                "color" to _rutinaColor.value,
                 "fecha" to Timestamp.now(),
                 "duracionSegundos" to _segundos.value,
                 "ejercicios" to _ejercicios.value.map { ej ->

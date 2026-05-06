@@ -34,12 +34,14 @@ class CrearRutinaRepository {
         uid: String,
         nombre: String,
         dia: String,
+        color: String,
         ejercicios: List<EjercicioEnRutina>
     ): Boolean {
         return try {
             val rutinaData = hashMapOf(
                 "nombre" to nombre,
                 "dia" to dia,
+                "color" to color,
                 "ejercicios" to ejercicios.map { ej ->
                     hashMapOf(
                         "ejercicioId" to ej.ejercicioId,

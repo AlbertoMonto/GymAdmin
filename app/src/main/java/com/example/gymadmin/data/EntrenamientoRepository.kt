@@ -11,10 +11,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
+data class RutinaInfo(val nombre: String, val color: String, val ejercicios: List<EjercicioSesion>)
+
 class EntrenamientoRepository {
     private val db = Firebase.firestore
 
-    suspend fun obtenerEjerciciosRutina(uid: String, rutinaId: String): Pair<String, List<EjercicioSesion>> {
+    suspend fun obtenerEjerciciosRutina(uid: String, rutinaId: String): RutinaInfo {
         return try {
             val doc = db.collection("usuarios")
                 .document(uid)
@@ -23,6 +25,7 @@ class EntrenamientoRepository {
                 .get()
                 .await()
             val nombre = doc.getString("nombre") ?: ""
+            val color = doc.getString("color") ?: "#FF6B00"
             @Suppress("UNCHECKED_CAST")
             val ejerciciosRaw = doc.get("ejercicios") as? List<Map<String, Any>> ?: emptyList()
             val ejercicios = ejerciciosRaw.map { map ->
@@ -31,9 +34,9 @@ class EntrenamientoRepository {
                     series = listOf(EntrenamientoSerie())
                 )
             }
-            nombre to ejercicios
+            RutinaInfo(nombre, color, ejercicios)
         } catch (e: Exception) {
-            "" to emptyList()
+            RutinaInfo("", "#FF6B00", emptyList())
         }
     }
 
@@ -43,6 +46,20 @@ class EntrenamientoRepository {
                 .document(uid)
                 .collection("entrenamientos")
                 .add(data)
+                .await()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    suspend fun borrarEntrenamiento(uid: String, id: String): Boolean {
+        return try {
+            db.collection("usuarios")
+                .document(uid)
+                .collection("entrenamientos")
+                .document(id)
+                .delete()
                 .await()
             true
         } catch (e: Exception) {
@@ -82,7 +99,8 @@ class EntrenamientoRepository {
                         rutinaNombre = doc.getString("rutinaNombre") ?: "",
                         fecha = doc.getTimestamp("fecha"),
                         duracionSegundos = doc.getLong("duracionSegundos") ?: 0L,
-                        ejercicios = ejercicios
+                        ejercicios = ejercicios,
+                        color = doc.getString("color") ?: "#FF6B00"
                     )
                 } ?: emptyList()
                 trySend(lista)

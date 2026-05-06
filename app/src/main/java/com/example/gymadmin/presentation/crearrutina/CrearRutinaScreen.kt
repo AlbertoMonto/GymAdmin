@@ -1,6 +1,7 @@
 package com.example.gymadmin.presentation.crearrutina
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +18,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -69,6 +72,39 @@ import com.example.gymadmin.ui.theme.Black
 import com.example.gymadmin.ui.theme.Gray
 import com.example.gymadmin.ui.theme.logo
 
+// ─── Paleta de 32 colores ─────────────────────────────────────────────────────
+
+private val COLORES_RUTINA = listOf(
+    // Fila 1: Rojos / Naranjas / Amarillos / Verdes cálidos
+    "#FF3B30", "#FF6B00", "#FF9500", "#FFD60A",
+    // Fila 2: Verdes / Turquesas / Azules
+    "#34C759", "#30D158", "#00C7BE", "#32ADE6",
+    // Fila 3: Azules / Índigo / Violeta / Rosa
+    "#007AFF", "#5856D6", "#BF5AF2", "#FF2D55",
+    // Fila 4: Fucsia / Morado / Índigo oscuro / Azul material
+    "#E91E63", "#9C27B0", "#673AB7", "#2196F3",
+    // Fila 5: Naranja material / Ámbar / Lima / Cian
+    "#FF5722", "#FF9800", "#CDDC39", "#00BCD4",
+    // Fila 6: Verde azulado / Verde / Verde lima / Azul claro
+    "#009688", "#4CAF50", "#8BC34A", "#03A9F4",
+    // Fila 7: Rojos oscuros / Naranja oscuro / Verde oscuro / Azul oscuro
+    "#B71C1C", "#E65100", "#1B5E20", "#0D47A1",
+    // Fila 8: Púrpura oscuro / Rosa oscuro / Oliva oscuro / Gris azulado
+    "#4A148C", "#880E4F", "#827717", "#37474F"
+)
+
+private fun parseHexColor(hex: String): Color {
+    if (hex.isBlank()) return logo
+    return try {
+        val argb = 0xFF000000L or hex.removePrefix("#").toLong(16)
+        Color(argb)
+    } catch (_: Exception) {
+        logo
+    }
+}
+
+// ─── Constantes ───────────────────────────────────────────────────────────────
+
 private val DIAS = listOf(
     "Lunes", "Martes", "Miércoles", "Jueves",
     "Viernes", "Sábado", "Domingo", "Sin día fijo"
@@ -79,11 +115,14 @@ private val MUSCULOS_FILTRO = listOf(
     "Hombros", "Piernas", "Glúteos", "Core"
 )
 
+// ─── Pantalla principal ───────────────────────────────────────────────────────
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
     val nombreRutina by vm.nombreRutina.collectAsState()
     val diaSeleccionado by vm.diaSeleccionado.collectAsState()
+    val colorSeleccionado by vm.colorSeleccionado.collectAsState()
     val ejerciciosEnRutina by vm.ejerciciosEnRutina.collectAsState()
     val queryBusqueda by vm.queryBusqueda.collectAsState()
     val muscloFiltro by vm.muscloFiltro.collectAsState()
@@ -164,12 +203,36 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 }
             }
 
+            // ── Selector de color ──────────────────────────────────────────
+            Text(
+                "Color de la rutina",
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            val colorRows = COLORES_RUTINA.chunked(8)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                colorRows.forEach { fila ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        fila.forEach { hex ->
+                            ColorCircle(
+                                hex = hex,
+                                isSelected = hex == colorSeleccionado,
+                                onClick = { vm.onColorChange(hex) }
+                            )
+                        }
+                    }
+                }
+            }
+            // ──────────────────────────────────────────────────────────────
+
             HorizontalDivider(color = Color(0xFF2E2E2E))
 
-            // Sección buscar ejercicio
             Text("Añadir ejercicio", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
 
-            // Campo de búsqueda (tiempo real, sin botón)
             OutlinedTextField(
                 value = queryBusqueda,
                 onValueChange = vm::onQueryChange,
@@ -179,7 +242,6 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 colors = gymTextFieldColors()
             )
 
-            // Diagnóstico: cuántos ejercicios se cargaron de Firestore
             if (!isLoadingEjercicios) {
                 Text(
                     text = if (ejerciciosCargados > 0)
@@ -192,7 +254,6 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 )
             }
 
-            // Chips de filtro por músculo
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -220,7 +281,6 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 }
             }
 
-            // Resultados de búsqueda
             when {
                 isLoadingEjercicios -> Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -257,7 +317,6 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
                 )
             }
 
-            // Lista de ejercicios añadidos
             if (ejerciciosEnRutina.isNotEmpty()) {
                 HorizontalDivider(color = Color(0xFF2E2E2E))
                 Text(
@@ -278,11 +337,10 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Botón guardar
             Button(
                 onClick = { vm.guardarRutina() },
                 modifier = Modifier.fillMaxWidth().height(54.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = logo),
+                colors = ButtonDefaults.buttonColors(containerColor = parseHexColor(colorSeleccionado)),
                 shape = RoundedCornerShape(12.dp),
                 enabled = !isLoading
             ) {
@@ -302,7 +360,6 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
         )
     }
 
-    // Diálogo series y repeticiones
     if (ejercicioSeleccionado != null) {
         SeriesRepeticionesDialog(
             ejercicio = ejercicioSeleccionado!!,
@@ -314,7 +371,6 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
         )
     }
 
-    // Diálogo de error
     if (error != null) {
         AlertDialog(
             onDismissRequest = { vm.clearError() },
@@ -330,6 +386,43 @@ fun CrearRutinaScreen(vm: CrearRutinaViewModel = viewModel()) {
         )
     }
 }
+
+// ─── Color circle ─────────────────────────────────────────────────────────────
+
+@Composable
+private fun ColorCircle(hex: String, isSelected: Boolean, onClick: () -> Unit) {
+    val color = remember(hex) { parseHexColor(hex) }
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .then(
+                if (isSelected) Modifier.border(2.5.dp, Color.White, CircleShape)
+                else Modifier
+            )
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(if (isSelected) 27.dp else 32.dp)
+                .clip(CircleShape)
+                .background(color),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isSelected) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+    }
+}
+
+// ─── Sub-composables ──────────────────────────────────────────────────────────
 
 @Composable
 private fun EjercicioResultadoItem(ejercicio: EjercicioResultado, onClick: () -> Unit) {
