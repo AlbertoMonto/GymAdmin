@@ -37,7 +37,12 @@ import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 
 @Composable
-fun HomeScreen(viewmodel: HomeViewmodel = HomeViewmodel()) {
+fun HomeScreen(
+    viewmodel: HomeViewmodel = HomeViewmodel(),
+    onComenzarEntrenamiento: () -> Unit = {},
+    onVerHistorial: () -> Unit = {},
+    onVerRutinas: () -> Unit = {}
+) {
 
     val ejercicios by viewmodel.ejercicios.collectAsState()
 
@@ -57,9 +62,9 @@ fun HomeScreen(viewmodel: HomeViewmodel = HomeViewmodel()) {
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        HomeActionButton(label = "Comenzar entrenamiento", containerColor = logo)
-        HomeActionButton(label = "Ver mis entrenamientos", containerColor = ShapeButton)
-        HomeActionButton(label = "Ver mis rutinas", containerColor = ShapeButton)
+        HomeActionButton(label = "Comenzar entrenamiento", containerColor = logo, onClick = onComenzarEntrenamiento)
+        HomeActionButton(label = "Ver mis entrenamientos", containerColor = ShapeButton, onClick = onVerHistorial)
+        HomeActionButton(label = "Ver mis rutinas", containerColor = ShapeButton, onClick = onVerRutinas)
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -79,9 +84,9 @@ fun HomeScreen(viewmodel: HomeViewmodel = HomeViewmodel()) {
 }
 
 @Composable
-private fun HomeActionButton(label: String, containerColor: Color) {
+private fun HomeActionButton(label: String, containerColor: Color, onClick: () -> Unit = {}) {
     Button(
-        onClick = {},
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp),

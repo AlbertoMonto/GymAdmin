@@ -103,7 +103,31 @@ fun MainScreen(onSignOut: () -> Unit) {
             startDestination = BottomNavItem.Home.route,
             modifier = Modifier.padding(paddingValues)
         ) {
-            composable(BottomNavItem.Home.route) { HomeScreen() }
+            composable(BottomNavItem.Home.route) {
+                HomeScreen(
+                    onComenzarEntrenamiento = {
+                        navController.navigate(BottomNavItem.Rutinas.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onVerHistorial = {
+                        navController.navigate(BottomNavItem.Historial.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onVerRutinas = {
+                        navController.navigate(BottomNavItem.Rutinas.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
+            }
             composable(BottomNavItem.Rutinas.route) {
                 RutinasScreen(
                     onIniciarEntrenamiento = { rutinaId ->
