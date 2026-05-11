@@ -2,6 +2,7 @@ package com.example.gymadmin.presentation.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.gymadmin.util.SeedData
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.Query
@@ -38,6 +39,12 @@ class HomeViewmodel : ViewModel() {
     val isLoading: StateFlow<Boolean> = _isLoading
 
     init {
+        val uid = auth.currentUser?.uid
+        if (uid != null) {
+            viewModelScope.launch {
+                SeedData.seedIfNeeded(uid)
+            }
+        }
         cargarUltimosEntrenamientos()
     }
 
