@@ -15,6 +15,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/**
+ * ViewModel de la pantalla de entrenamiento en curso (versión simple).
+ * Recibe el ID de la rutina como parámetro y gestiona el cronómetro,
+ * los ejercicios y el guardado del entrenamiento en Firestore.
+ */
 class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
 
     private val repository = EntrenamientoRepository()
@@ -26,9 +31,11 @@ class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
     private val _rutinaColor = MutableStateFlow("#FF6B00")
 
     private val _ejercicios = MutableStateFlow<List<EjercicioSesion>>(emptyList())
+    /** Lista de ejercicios con sus series, actualizada según el alumno va introduciendo datos */
     val ejercicios: StateFlow<List<EjercicioSesion>> = _ejercicios
 
     private val _segundos = MutableStateFlow(0L)
+    /** Segundos transcurridos desde que empezó el entrenamiento */
     val segundos: StateFlow<Long> = _segundos
 
     private val _isLoading = MutableStateFlow(true)
@@ -45,6 +52,10 @@ class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
         cargarEjercicios()
     }
 
+    /**
+     * Lanza una coroutine que incrementa _segundos cada segundo.
+     * Funciona como cronómetro mientras dura el entrenamiento.
+     */
     private fun startTimer() {
         viewModelScope.launch {
             while (true) {
@@ -54,6 +65,10 @@ class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
         }
     }
 
+    /**
+     * Obtiene del repositorio los ejercicios de la rutina indicada.
+     * Rellena nombre, color y la lista de ejercicios con series vacías.
+     */
     private fun cargarEjercicios() {
         viewModelScope.launch {
             val uid = auth.currentUser?.uid ?: return@launch
@@ -67,6 +82,10 @@ class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
         }
     }
 
+    /**
+     * Actualiza el peso introducido en una serie concreta de un ejercicio.
+     * Usa copy() para mantener la inmutabilidad de los datos en el StateFlow.
+     */
     fun onPesoChange(ejercicioIdx: Int, serieIdx: Int, valor: String) {
         _ejercicios.value = _ejercicios.value.mapIndexed { eIdx, ejercicio ->
             if (eIdx != ejercicioIdx) ejercicio
@@ -78,6 +97,10 @@ class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
         }
     }
 
+    /**
+     * Actualiza las repeticiones introducidas en una serie concreta de un ejercicio.
+     * Usa copy() para mantener la inmutabilidad de los datos en el StateFlow.
+     */
     fun onRepsChange(ejercicioIdx: Int, serieIdx: Int, valor: String) {
         _ejercicios.value = _ejercicios.value.mapIndexed { eIdx, ejercicio ->
             if (eIdx != ejercicioIdx) ejercicio
@@ -89,6 +112,9 @@ class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
         }
     }
 
+    /**
+     * Añade una nueva serie vacía al ejercicio indicado por su índice.
+     */
     fun addSerie(ejercicioIdx: Int) {
         _ejercicios.value = _ejercicios.value.mapIndexed { eIdx, ejercicio ->
             if (eIdx != ejercicioIdx) ejercicio
@@ -96,6 +122,11 @@ class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
         }
     }
 
+    /**
+     * Construye el mapa de datos del entrenamiento y lo guarda en Firestore.
+     * Incluye rutinaId, nombre, color, fecha actual, duración y todos los ejercicios.
+     * Actualiza _guardadoExitoso si va bien, o _error si falla.
+     */
     fun guardarEntrenamiento() {
         val uid = auth.currentUser?.uid ?: return
         viewModelScope.launch {
@@ -124,9 +155,15 @@ class EntrenamientoViewModel(private val rutinaId: String) : ViewModel() {
         }
     }
 
+    /** Limpia el mensaje de error actual */
     fun clearError() { _error.value = null }
 
     companion object {
+        /**
+         * Fábrica necesaria para crear el ViewModel con parámetros.
+         * Los ViewModels no admiten parámetros en el constructor de forma directa,
+         * por lo que se usa esta Factory para pasar el rutinaId.
+         */
         fun provideFactory(rutinaId: String): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")

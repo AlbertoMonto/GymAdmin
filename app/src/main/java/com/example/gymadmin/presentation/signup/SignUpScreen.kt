@@ -181,8 +181,11 @@ fun SignUpScreen(
                             Firebase.firestore
                                 .collection("usuarios").document(user.uid)
                                 .collection("perfil").document("datos")
-                                .set(mapOf("nombre" to nombre.trim(),
-                                    "rol" to "alumno"))
+                                .set(mapOf(
+                                    "nombre"        to nombre.trim(),
+                                    "rol"           to "alumno",
+                                    "entrenadorUid" to ""
+                                ))
                             isLoading = false
                             navigateToHome()
                         } else {

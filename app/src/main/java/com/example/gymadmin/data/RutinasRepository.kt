@@ -29,19 +29,56 @@ class RutinasRepository {
                             ejercicioId = map["ejercicioId"] as? String ?: "",
                             nombre = map["nombre"] as? String ?: "",
                             series = (map["series"] as? Long)?.toInt() ?: 0,
-                            repeticiones = (map["repeticiones"] as? Long)?.toInt() ?: 0
+                            repeticiones = (map["repeticiones"] as? Long)?.toInt() ?: 0,
+                            imagenUrl = map["imagenUrl"] as? String ?: ""
                         )
                     }
                     RutinaItem(
                         id = doc.id,
                         nombre = doc.getString("nombre") ?: "",
                         dia = doc.getString("dia") ?: "",
+                        color = doc.getString("color") ?: "#FF6B00",
                         ejercicios = ejercicios
                     )
                 } ?: emptyList()
                 trySend(rutinas)
             }
         awaitClose { listener.remove() }
+    }
+
+    suspend fun actualizarRutina(
+        uid: String,
+        rutinaId: String,
+        nombre: String,
+        dia: String,
+        color: String,
+        ejercicios: List<EjercicioEnRutina>
+    ): Boolean {
+        return try {
+            val data = mapOf(
+                "nombre" to nombre,
+                "dia" to dia,
+                "color" to color,
+                "ejercicios" to ejercicios.map { ej ->
+                    mapOf(
+                        "ejercicioId" to ej.ejercicioId,
+                        "nombre" to ej.nombre,
+                        "series" to ej.series,
+                        "repeticiones" to ej.repeticiones,
+                        "imagenUrl" to ej.imagenUrl
+                    )
+                }
+            )
+            db.collection("usuarios")
+                .document(uid)
+                .collection("rutinas")
+                .document(rutinaId)
+                .update(data)
+                .await()
+            true
+        } catch (e: Exception) {
+            false
+        }
     }
 
     suspend fun eliminarRutina(uid: String, rutinaId: String): Boolean {

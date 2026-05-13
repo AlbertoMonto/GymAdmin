@@ -19,11 +19,19 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
 
+/**
+ * Actividad principal y único punto de entrada de la app.
+ * Inicializa Firebase Auth, aplica el tema visual y lanza el árbol de Compose.
+ */
 class MainActivity : ComponentActivity() {
 
     private lateinit var navHostController: NavHostController
     private lateinit var auth: FirebaseAuth
 
+    /**
+     * Se llama al crear la Activity. Inicializa Firebase Auth, lee la preferencia
+     * de tema guardada en DataStore y arranca la UI con GymAdminTheme + NavigationWrapper.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         auth = Firebase.auth
@@ -32,12 +40,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             navHostController = rememberNavController()
+            // Observa el modo de tema guardado ("dark", "light" o "system")
             val themeMode by themePreferences.themeMode.collectAsState(initial = "dark")
             val systemDark = isSystemInDarkTheme()
+            // Decide si usar tema oscuro según la preferencia del usuario
             val isDark = when (themeMode) {
                 "light" -> false
                 "system" -> systemDark
-                else -> true
+                else -> true // "dark" por defecto
             }
             GymAdminTheme(darkTheme = isDark) {
                 Surface(

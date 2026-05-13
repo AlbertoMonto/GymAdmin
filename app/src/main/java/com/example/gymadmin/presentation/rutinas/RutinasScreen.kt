@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gymadmin.model.EjercicioEnRutina
 import com.example.gymadmin.model.RutinaItem
+import com.example.gymadmin.presentation.editarrutina.EditarRutinaScreen
 import com.example.gymadmin.ui.theme.logo
 
 @Composable
@@ -62,6 +64,7 @@ fun RutinasScreen(
     val error by vm.error.collectAsState()
 
     var rutinaSeleccionada by remember { mutableStateOf<RutinaItem?>(null) }
+    var rutinaEditando by remember { mutableStateOf<RutinaItem?>(null) }
     var rutinaAEliminar by remember { mutableStateOf<RutinaItem?>(null) }
 
     if (rutinaSeleccionada != null) {
@@ -88,29 +91,42 @@ fun RutinasScreen(
             nombreRutina = rutinaAEliminar!!.nombre,
             onConfirm = {
                 vm.eliminarRutina(rutinaAEliminar!!.id)
-                if (rutinaSeleccionada?.id == rutinaAEliminar!!.id) {
-                    rutinaSeleccionada = null
-                }
+                if (rutinaSeleccionada?.id == rutinaAEliminar!!.id) rutinaSeleccionada = null
+                if (rutinaEditando?.id == rutinaAEliminar!!.id) rutinaEditando = null
                 rutinaAEliminar = null
             },
             onDismiss = { rutinaAEliminar = null }
         )
     }
 
-    if (rutinaSeleccionada != null) {
-        DetalleRutinaScreen(
-            rutina = rutinaSeleccionada!!,
-            onBack = { rutinaSeleccionada = null },
-            onEliminar = { rutinaAEliminar = rutinaSeleccionada },
-            onIniciarEntrenamiento = { onIniciarEntrenamiento(rutinaSeleccionada!!.id) }
-        )
-    } else {
-        RutinasListScreen(
-            rutinas = rutinas,
-            isLoading = isLoading,
-            onSelectRutina = { rutinaSeleccionada = it },
-            onEliminarRutina = { rutinaAEliminar = it }
-        )
+    when {
+        rutinaEditando != null -> {
+            EditarRutinaScreen(
+                rutina = rutinaEditando!!,
+                onGuardado = { rutinaEditando = null },
+                onCancelar = { rutinaEditando = null }
+            )
+        }
+
+        rutinaSeleccionada != null -> {
+            DetalleRutinaScreen(
+                rutina = rutinaSeleccionada!!,
+                onBack = { rutinaSeleccionada = null },
+                onEliminar = { rutinaAEliminar = rutinaSeleccionada },
+                onEditar = { rutinaEditando = rutinaSeleccionada },
+                onIniciarEntrenamiento = { onIniciarEntrenamiento(rutinaSeleccionada!!.id) }
+            )
+        }
+
+        else -> {
+            RutinasListScreen(
+                rutinas = rutinas,
+                isLoading = isLoading,
+                onSelectRutina = { rutinaSeleccionada = it },
+                onEditarRutina = { rutinaEditando = it },
+                onEliminarRutina = { rutinaAEliminar = it }
+            )
+        }
     }
 }
 
@@ -119,6 +135,7 @@ private fun RutinasListScreen(
     rutinas: List<RutinaItem>,
     isLoading: Boolean,
     onSelectRutina: (RutinaItem) -> Unit,
+    onEditarRutina: (RutinaItem) -> Unit,
     onEliminarRutina: (RutinaItem) -> Unit
 ) {
     Box(
@@ -195,6 +212,7 @@ private fun RutinasListScreen(
                         RutinaCard(
                             rutina = rutina,
                             onClick = { onSelectRutina(rutina) },
+                            onEditar = { onEditarRutina(rutina) },
                             onEliminar = { onEliminarRutina(rutina) }
                         )
                     }
@@ -208,6 +226,7 @@ private fun RutinasListScreen(
 private fun RutinaCard(
     rutina: RutinaItem,
     onClick: () -> Unit,
+    onEditar: () -> Unit,
     onEliminar: () -> Unit
 ) {
     Row(
@@ -252,6 +271,13 @@ private fun RutinaCard(
                 fontSize = 12.sp
             )
         }
+        IconButton(onClick = onEditar) {
+            Icon(
+                imageVector = Icons.Default.Edit,
+                contentDescription = "Editar rutina",
+                tint = logo
+            )
+        }
         IconButton(onClick = onEliminar) {
             Icon(
                 imageVector = Icons.Default.Delete,
@@ -267,6 +293,7 @@ private fun DetalleRutinaScreen(
     rutina: RutinaItem,
     onBack: () -> Unit,
     onEliminar: () -> Unit,
+    onEditar: () -> Unit,
     onIniciarEntrenamiento: () -> Unit
 ) {
     Box(
@@ -297,6 +324,13 @@ private fun DetalleRutinaScreen(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                IconButton(onClick = onEditar) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Editar rutina",
+                        tint = logo
+                    )
+                }
                 IconButton(onClick = onEliminar) {
                     Icon(
                         imageVector = Icons.Default.Delete,
@@ -328,7 +362,9 @@ private fun DetalleRutinaScreen(
 
             if (rutina.ejercicios.isEmpty()) {
                 Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -346,7 +382,9 @@ private fun DetalleRutinaScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
                 LazyColumn(
-                    modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {

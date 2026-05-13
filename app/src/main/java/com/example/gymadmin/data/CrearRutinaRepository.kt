@@ -8,10 +8,18 @@ import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.tasks.await
 
+/**
+ * Repositorio que gestiona las operaciones de Firestore
+ * relacionadas con la creación de rutinas y el catálogo de ejercicios.
+ */
 class CrearRutinaRepository {
     private val db: FirebaseFirestore = Firebase.firestore
 
-    // Propaga excepciones para que el ViewModel pueda mostrar el error real
+    /**
+     * Descarga la colección global "ejercicios" de Firestore (catálogo compartido).
+     * Mapea cada documento a EjercicioResultado y filtra los que no tengan nombre.
+     * Propaga excepciones para que el ViewModel pueda mostrar el error real.
+     */
     suspend fun obtenerTodosLosEjercicios(): List<EjercicioResultado> {
         return db.collection("ejercicios")
             .get()
@@ -30,6 +38,12 @@ class CrearRutinaRepository {
             .filter { it.nombre.isNotBlank() }
     }
 
+    /**
+     * Crea un nuevo documento en la subcolección "rutinas" del alumno con
+     * nombre, día de la semana, color y la lista de ejercicios con sus
+     * series y repeticiones programadas.
+     * Devuelve true si se guardó correctamente, false si hubo algún error.
+     */
     suspend fun guardarRutina(
         uid: String,
         nombre: String,

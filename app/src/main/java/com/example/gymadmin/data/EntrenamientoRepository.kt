@@ -11,11 +11,22 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
+/** Datos de una rutina necesarios para iniciar un entrenamiento */
 data class RutinaInfo(val nombre: String, val color: String, val ejercicios: List<EjercicioSesion>)
 
+/**
+ * Repositorio que gestiona todas las operaciones de Firestore
+ * relacionadas con los entrenamientos del alumno.
+ */
 class EntrenamientoRepository {
     private val db = Firebase.firestore
 
+    /**
+     * Obtiene de Firestore el documento de una rutina concreta del alumno.
+     * Devuelve su nombre, color y lista de ejercicios con series vacías
+     * listas para ser rellenadas durante el entrenamiento.
+     * Si ocurre un error devuelve un RutinaInfo vacío en lugar de lanzar excepción.
+     */
     suspend fun obtenerEjerciciosRutina(uid: String, rutinaId: String): RutinaInfo {
         return try {
             val doc = db.collection("usuarios")
@@ -33,6 +44,7 @@ class EntrenamientoRepository {
                 val repsObj = (map["repeticiones"] as? Long)?.toInt() ?: 0
                 EjercicioSesion(
                     nombre = map["nombre"] as? String ?: "",
+                    // Crea N series vacías según las series programadas en la rutina
                     series = List(seriesCount) { EntrenamientoSerie(repsObjetivo = repsObj) }
                 )
             }
@@ -42,6 +54,11 @@ class EntrenamientoRepository {
         }
     }
 
+    /**
+     * Crea un nuevo documento en la subcolección "entrenamientos" del alumno
+     * con todos los datos de la sesión (ejercicios, series, duración, notas).
+     * Devuelve true si se guardó correctamente, false si hubo algún error.
+     */
     suspend fun guardarEntrenamiento(uid: String, data: Map<String, Any>): Boolean {
         return try {
             db.collection("usuarios")
@@ -55,6 +72,10 @@ class EntrenamientoRepository {
         }
     }
 
+    /**
+     * Elimina un documento concreto de la subcolección "entrenamientos" del alumno.
+     * Devuelve true si se eliminó correctamente, false si hubo algún error.
+     */
     suspend fun borrarEntrenamiento(uid: String, id: String): Boolean {
         return try {
             db.collection("usuarios")
@@ -69,6 +90,12 @@ class EntrenamientoRepository {
         }
     }
 
+    /**
+     * Abre un listener en tiempo real sobre la subcolección "entrenamientos"
+     * ordenada por fecha descendente (más reciente primero).
+     * Cada vez que hay un cambio en Firestore emite la lista completa actualizada.
+     * Al cancelar el Flow elimina el listener automáticamente (awaitClose).
+     */
     fun obtenerHistorialFlow(uid: String): Flow<List<EntrenamientoItem>> = callbackFlow {
         val listener = db.collection("usuarios")
             .document(uid)
@@ -107,6 +134,7 @@ class EntrenamientoRepository {
                 } ?: emptyList()
                 trySend(lista)
             }
+        // Elimina el listener de Firestore cuando el Flow se cancela
         awaitClose { listener.remove() }
     }
 }

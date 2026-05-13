@@ -10,18 +10,26 @@ import com.example.gymadmin.presentation.main.MainScreen
 import com.example.gymadmin.presentation.signup.SignUpScreen
 import com.google.firebase.auth.FirebaseAuth
 
+/**
+ * Define el grafo de navegación completo de la app.
+ * Gestiona las 4 rutas principales: initial, login, signUp y home.
+ */
 @Composable
 fun NavigationWrapper(
     navHostController: NavHostController,
     auth: FirebaseAuth
 ) {
     NavHost(navController = navHostController, startDestination = "initial") {
+
+        // Pantalla de bienvenida — punto de partida al abrir la app
         composable("initial") {
             InitialScreen(
                 navigateToLogin = { navHostController.navigate("login") },
                 navigateToSignUp = { navHostController.navigate("signUp") }
             )
         }
+
+        // Pantalla de inicio de sesión con email y contraseña
         composable("login") {
             LoginScreen(
                 auth = auth,
@@ -29,6 +37,10 @@ fun NavigationWrapper(
                 navigateToSignUp = { navHostController.navigate("signUp") }
             )
         }
+
+        // Pantalla de registro de nueva cuenta
+        // Al registrarse con éxito limpia la pila de navegación para que
+        // el botón atrás no vuelva a la pantalla de bienvenida
         composable("signUp") {
             SignUpScreen(
                 auth = auth,
@@ -40,6 +52,9 @@ fun NavigationWrapper(
                 navigateToLogin = { navHostController.popBackStack() }
             )
         }
+
+        // Pantalla principal de la app (con barra de navegación inferior)
+        // Al cerrar sesión limpia toda la pila y vuelve a "initial"
         composable("home") {
             MainScreen(
                 onSignOut = {

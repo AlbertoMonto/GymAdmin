@@ -20,12 +20,18 @@ data class RegistroPeso(
     val peso: Double
 )
 
+/**
+ * ViewModel de la pantalla de seguimiento de peso corporal.
+ * Gestiona la carga en tiempo real, el guardado y la eliminación
+ * de registros de peso del alumno en Firestore.
+ */
 class PesoViewModel : ViewModel() {
 
     private val db = Firebase.firestore
     private val auth = FirebaseAuth.getInstance()
 
     private val _registros = MutableStateFlow<List<RegistroPeso>>(emptyList())
+    /** Lista de registros de peso ordenada por fecha descendente */
     val registros: StateFlow<List<RegistroPeso>> = _registros
 
     private val _isLoading = MutableStateFlow(true)
@@ -39,6 +45,11 @@ class PesoViewModel : ViewModel() {
 
     init { cargarRegistros() }
 
+    /**
+     * Abre un snapshot listener en tiempo real sobre la subcolección "peso" del alumno.
+     * Cada vez que se añade o elimina un registro, _registros se actualiza automáticamente.
+     * Los documentos sin fecha o peso válidos son descartados (mapNotNull).
+     */
     private fun cargarRegistros() {
         val uid = auth.currentUser?.uid ?: run { _isLoading.value = false; return }
         db.collection("usuarios").document(uid).collection("peso")
@@ -54,6 +65,11 @@ class PesoViewModel : ViewModel() {
             }
     }
 
+    /**
+     * Crea un nuevo documento en la subcolección "peso" del alumno
+     * con la fecha actual y el peso introducido en kilogramos.
+     * Actualiza _guardadoExitoso si va bien, o _error si falla.
+     */
     fun guardarPeso(pesoKg: Double) {
         val uid = auth.currentUser?.uid ?: return
         viewModelScope.launch {
@@ -75,6 +91,10 @@ class PesoViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Elimina un registro de peso concreto de Firestore por su ID.
+     * La lista se actualiza automáticamente gracias al snapshot listener activo.
+     */
     fun eliminarRegistro(id: String) {
         val uid = auth.currentUser?.uid ?: return
         viewModelScope.launch {
@@ -90,6 +110,9 @@ class PesoViewModel : ViewModel() {
         }
     }
 
+    /** Resetea el flag de guardado exitoso para evitar que el diálogo aparezca de nuevo */
     fun clearGuardadoExitoso() { _guardadoExitoso.value = false }
+
+    /** Limpia el mensaje de error actual */
     fun clearError() { _error.value = null }
 }
