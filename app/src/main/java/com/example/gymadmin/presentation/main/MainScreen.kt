@@ -44,10 +44,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.gymadmin.presentation.crearrutina.CrearRutinaScreen
 import com.example.gymadmin.presentation.cuenta.CuentaScreen
 import com.example.gymadmin.presentation.entrenamiento.ActiveWorkoutViewModel
@@ -56,6 +58,7 @@ import com.example.gymadmin.presentation.entrenamiento.formatTiempo
 import com.example.gymadmin.presentation.historial.HistorialScreen
 import com.example.gymadmin.presentation.home.HomeScreen
 import com.example.gymadmin.presentation.peso.PesoScreen
+import com.example.gymadmin.presentation.resumen.ResumenMensualScreen
 import com.example.gymadmin.presentation.rutinas.RutinasScreen
 import com.example.gymadmin.ui.theme.logo
 
@@ -171,7 +174,11 @@ fun MainScreen(onSignOut: () -> Unit) {
                             restoreState = true
                         }
                     },
-                    onVerPeso = { navController.navigate("peso") }
+                    onVerPeso = { navController.navigate("peso") },
+                    onVerResumenMensual = { mesInicial ->
+                        val ruta = if (mesInicial != null) "resumen_mensual?mes=$mesInicial" else "resumen_mensual"
+                        navController.navigate(ruta)
+                    }
                 )
             }
             composable(BottomNavItem.Rutinas.route) {
@@ -193,6 +200,16 @@ fun MainScreen(onSignOut: () -> Unit) {
 
             composable("entrenamiento") {
                 EntrenamientoScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(
+                route = "resumen_mensual?mes={mes}",
+                arguments = listOf(navArgument("mes") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { backStackEntry ->
+                ResumenMensualScreen(
+                    mesInicial = backStackEntry.arguments?.getString("mes"),
+                    onBack = { navController.popBackStack() }
+                )
             }
         }
     }

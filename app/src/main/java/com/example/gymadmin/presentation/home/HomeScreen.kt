@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gymadmin.ui.theme.logo
+import com.example.gymadmin.util.MesUtil
 import java.util.Calendar
 
 @Composable
@@ -45,11 +47,15 @@ fun HomeScreen(
     onComenzarEntrenamiento: () -> Unit = {},
     onVerHistorial: () -> Unit = {},
     onVerRutinas: () -> Unit = {},
-    onVerPeso: () -> Unit = {}
+    onVerPeso: () -> Unit = {},
+    onVerResumenMensual: (mesInicial: String?) -> Unit = {}
 ) {
     val ultimosEntrenamientos by viewmodel.ultimosEntrenamientos.collectAsState()
     val isLoading by viewmodel.isLoading.collectAsState()
     val nombreUsuario = viewmodel.nombreUsuario
+
+    val esDiaUno = remember { Calendar.getInstance().get(Calendar.DAY_OF_MONTH) == 1 }
+    val mesAnterior = remember { MesUtil.mesAnteriorA(MesUtil.yyyyMMActual()) }
 
     Column(
         modifier = Modifier
@@ -67,6 +73,15 @@ fun HomeScreen(
         )
 
         Spacer(modifier = Modifier.height(4.dp))
+
+        if (esDiaUno) {
+            HomeActionButton(
+                label = "📅 Resumen de ${MesUtil.formatoMes(mesAnterior)} disponible",
+                containerColor = logo,
+                textColor = Color.White,
+                onClick = { onVerResumenMensual(mesAnterior) }
+            )
+        }
 
         HomeActionButton(
             label = "Comenzar entrenamiento",
@@ -91,6 +106,12 @@ fun HomeScreen(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             textColor = MaterialTheme.colorScheme.onSecondaryContainer,
             onClick = onVerPeso
+        )
+        HomeActionButton(
+            label = "Resumen mensual",
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            textColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            onClick = { onVerResumenMensual(null) }
         )
 
         Spacer(modifier = Modifier.height(8.dp))
