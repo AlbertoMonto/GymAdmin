@@ -8,6 +8,8 @@ import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -71,13 +73,34 @@ class ActiveWorkoutViewModel : ViewModel() {
         viewModelScope.launch {
             _isLoading.value = true
             val uid = auth.currentUser?.uid ?: run { _isLoading.value = false; return@launch }
-            val info = withContext(Dispatchers.IO) {
-                repository.obtenerEjerciciosRutina(uid, id)
+            val (info, ultimaSesion) = withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val infoDeferred = async { repository.obtenerEjerciciosRutina(uid, id) }
+                    val sesionDeferred = async { repository.obtenerUltimaSesion(uid, id) }
+                    infoDeferred.await() to sesionDeferred.await()
+                }
             }
+            // Ejercicios de la sesión anterior, agrupados por nombre normalizado (trim + lowercase).
+            // Si un nombre se repite en la rutina, se consume en orden de aparición (1ª con 1ª, 2ª con 2ª...)
+            // en vez de colapsar todas las ocurrencias en una sola entrada.
+            val previoPorNombre: Map<String, MutableList<EjercicioSesion>> = ultimaSesion?.ejercicios
+                ?.groupBy { it.nombre.trim().lowercase() }
+                ?.mapValues { (_, lista) -> lista.toMutableList() }
+                ?: emptyMap()
             _rutinaId.value = id
             _rutinaNombre.value = info.nombre
             _rutinaColor.value = info.color
-            _ejercicios.value = info.ejercicios
+            _ejercicios.value = info.ejercicios.map { ejercicio ->
+                val cola = previoPorNombre[ejercicio.nombre.trim().lowercase()]
+                val previo = cola?.removeFirstOrNull() ?: return@map ejercicio
+                ejercicio.copy(series = ejercicio.series.mapIndexed { sIdx, serie ->
+                    val serieAnterior = previo.series.getOrNull(sIdx)
+                    serie.copy(
+                        pesoAnterior = serieAnterior?.peso?.takeIf { it.isNotBlank() },
+                        repsAnterior = serieAnterior?.repeticiones?.takeIf { it.isNotBlank() }
+                    )
+                })
+            }
             _segundos.value = 0L
             _isActive.value = true
             _isLoading.value = false

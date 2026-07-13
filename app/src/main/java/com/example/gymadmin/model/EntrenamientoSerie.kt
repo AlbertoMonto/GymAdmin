@@ -8,5 +8,7 @@ package com.example.gymadmin.model
 data class EntrenamientoSerie(
     val peso: String = "",          // Peso levantado en esta serie (ej: "80.5")
     val repeticiones: String = "",  // Repeticiones realizadas en esta serie (ej: "10")
-    val repsObjetivo: Int = 0       // Reps programadas en la rutina (solo orientativo, no se guarda)
+    val repsObjetivo: Int = 0,      // Reps programadas en la rutina (solo orientativo, no se guarda)
+    val pesoAnterior: String? = null,  // Peso de la última vez que se hizo esta serie (solo placeholder, no se guarda)
+    val repsAnterior: String? = null   // Reps de la última vez que se hizo esta serie (solo placeholder, no se guarda)
 )

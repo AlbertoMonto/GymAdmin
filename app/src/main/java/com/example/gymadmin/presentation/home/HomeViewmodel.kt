@@ -52,7 +52,7 @@ class HomeViewmodel : ViewModel() {
         if (uid != null) {
             viewModelScope.launch {
                 // Puebla datos de prueba si el usuario es nuevo (solo la primera vez)
-                SeedData.seedIfNeeded(uid)
+                //SeedData.seedIfNeeded(uid)
             }
         }
         cargarUltimosEntrenamientos()

@@ -1,5 +1,6 @@
 package com.example.gymadmin.presentation.main
 
+import android.annotation.SuppressLint
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +79,7 @@ private val bottomNavItems = listOf(
     BottomNavItem.Cuenta
 )
 
+@SuppressLint("ContextCastToActivity")
 @Composable
 fun MainScreen(onSignOut: () -> Unit) {
     val activity = LocalContext.current as ComponentActivity

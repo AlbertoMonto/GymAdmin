@@ -1,8 +1,10 @@
 package com.example.gymadmin.data
 
+import android.util.Log
 import com.example.gymadmin.model.EjercicioSesion
 import com.example.gymadmin.model.EntrenamientoItem
 import com.example.gymadmin.model.EntrenamientoSerie
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
@@ -106,35 +108,61 @@ class EntrenamientoRepository {
                     close(error)
                     return@addSnapshotListener
                 }
-                val lista = snapshot?.documents?.map { doc ->
-                    @Suppress("UNCHECKED_CAST")
-                    val ejerciciosRaw = doc.get("ejercicios") as? List<Map<String, Any>> ?: emptyList()
-                    val ejercicios = ejerciciosRaw.map { ejMap ->
-                        @Suppress("UNCHECKED_CAST")
-                        val seriesRaw = ejMap["series"] as? List<Map<String, Any>> ?: emptyList()
-                        EjercicioSesion(
-                            nombre = ejMap["nombre"] as? String ?: "",
-                            series = seriesRaw.map { serieMap ->
-                                EntrenamientoSerie(
-                                    peso = serieMap["peso"] as? String ?: "",
-                                    repeticiones = serieMap["repeticiones"] as? String ?: ""
-                                )
-                            }
-                        )
-                    }
-                    EntrenamientoItem(
-                        id = doc.id,
-                        rutinaId = doc.getString("rutinaId") ?: "",
-                        rutinaNombre = doc.getString("rutinaNombre") ?: "",
-                        fecha = doc.getTimestamp("fecha"),
-                        duracionSegundos = doc.getLong("duracionSegundos") ?: 0L,
-                        ejercicios = ejercicios,
-                        color = doc.getString("color") ?: "#FF6B00"
-                    )
-                } ?: emptyList()
+                val lista = snapshot?.documents?.map { doc -> mapDocAEntrenamiento(doc) } ?: emptyList()
                 trySend(lista)
             }
         // Elimina el listener de Firestore cuando el Flow se cancela
         awaitClose { listener.remove() }
+    }
+
+    /**
+     * Obtiene la última sesión completada de una rutina concreta (una sola consulta,
+     * ordenada por fecha desc con limit 1). Se usa para precargar los placeholders de
+     * peso/reps con lo registrado la vez anterior. Devuelve null si no hay sesión previa
+     * o si ocurre algún error.
+     */
+    suspend fun obtenerUltimaSesion(uid: String, rutinaId: String): EntrenamientoItem? {
+        return try {
+            val snapshot = db.collection("usuarios")
+                .document(uid)
+                .collection("entrenamientos")
+                .whereEqualTo("rutinaId", rutinaId)
+                .orderBy("fecha", Query.Direction.DESCENDING)
+                .limit(1)
+                .get()
+                .await()
+            snapshot.documents.firstOrNull()?.let { mapDocAEntrenamiento(it) }
+        } catch (e: Exception) {
+            Log.e("EntrenamientoRepository", "Error al obtener la última sesión de la rutina $rutinaId", e)
+            null
+        }
+    }
+
+    /** Convierte un documento de la subcolección "entrenamientos" en un EntrenamientoItem. */
+    private fun mapDocAEntrenamiento(doc: DocumentSnapshot): EntrenamientoItem {
+        @Suppress("UNCHECKED_CAST")
+        val ejerciciosRaw = doc.get("ejercicios") as? List<Map<String, Any>> ?: emptyList()
+        val ejercicios = ejerciciosRaw.map { ejMap ->
+            @Suppress("UNCHECKED_CAST")
+            val seriesRaw = ejMap["series"] as? List<Map<String, Any>> ?: emptyList()
+            EjercicioSesion(
+                nombre = ejMap["nombre"] as? String ?: "",
+                series = seriesRaw.map { serieMap ->
+                    EntrenamientoSerie(
+                        peso = serieMap["peso"] as? String ?: "",
+                        repeticiones = serieMap["repeticiones"] as? String ?: ""
+                    )
+                }
+            )
+        }
+        return EntrenamientoItem(
+            id = doc.id,
+            rutinaId = doc.getString("rutinaId") ?: "",
+            rutinaNombre = doc.getString("rutinaNombre") ?: "",
+            fecha = doc.getTimestamp("fecha"),
+            duracionSegundos = doc.getLong("duracionSegundos") ?: 0L,
+            ejercicios = ejercicios,
+            color = doc.getString("color") ?: "#FF6B00"
+        )
     }
 }

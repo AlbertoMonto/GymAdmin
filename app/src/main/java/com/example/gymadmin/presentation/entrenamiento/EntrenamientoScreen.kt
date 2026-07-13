@@ -353,7 +353,12 @@ private fun SerieRow(
             value = serie.peso,
             onValueChange = { v -> onPesoChange(v.filter { it.isDigit() || it == '.' }) },
             placeholder = {
-                Text("0", color = placeholderColor, fontSize = 13.sp, textAlign = TextAlign.Center)
+                Text(
+                    text = serie.pesoAnterior ?: "-",
+                    color = placeholderColor,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center
+                )
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -371,7 +376,8 @@ private fun SerieRow(
             onValueChange = { v -> onRepsChange(v.filter { it.isDigit() }) },
             placeholder = {
                 Text(
-                    text = if (serie.repsObjetivo > 0) "obj: ${serie.repsObjetivo}" else "0",
+                    text = serie.repsAnterior
+                        ?: (if (serie.repsObjetivo > 0) "obj: ${serie.repsObjetivo}" else "-"),
                     color = placeholderColor,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center
