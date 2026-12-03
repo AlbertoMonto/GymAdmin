@@ -14,3 +14,7 @@
 .cxx
 local.properties
 .claude/
+google-services.json
+*.jks
+*.keystore
+/.idea/
